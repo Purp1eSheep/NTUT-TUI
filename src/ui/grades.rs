@@ -10,6 +10,11 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table},
 };
 
+#[inline]
+fn bold(fg: Color) -> Style {
+    Style::default().fg(fg).add_modifier(Modifier::BOLD)
+}
+
 #[derive(Default, Debug, Clone, PartialEq)]
 pub struct SemesterSummary {
     pub total_credits: f32,
@@ -77,6 +82,7 @@ pub fn calculate_overall_summary(semesters: &[SemesterGrades]) -> (usize, f32, f
     (total_semesters, total_credits, passed_credits)
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SelectableGradeItem {
     pub semester_idx: usize,
@@ -92,6 +98,11 @@ pub struct GradesModel {
 }
 
 impl GradesModel {
+    pub fn total_grades(cache: &LocalCache) -> usize {
+        cache.grades.iter().map(|s| s.grades.len()).sum()
+    }
+
+    #[cfg(test)]
     pub fn get_flattened_items(cache: &LocalCache) -> Vec<SelectableGradeItem> {
         let mut items = Vec::new();
         for (s_idx, s) in cache.grades.iter().enumerate() {
@@ -145,10 +156,25 @@ impl GradesModel {
     }
 }
 
+fn grade_display(score: &str) -> (String, Color, String) {
+    if score.is_empty() {
+        ("--".to_string(), Color::Yellow, "評分中".to_string())
+    } else if score.contains("通過") {
+        (score.to_string(), Color::Green, "通過".to_string())
+    } else if let Ok(val) = score.parse::<f32>() {
+        if val >= 60.0 {
+            (format!("{:.0}", val), Color::Green, "及格".to_string())
+        } else {
+            (format!("{:.0}", val), Color::Red, "不及格".to_string())
+        }
+    } else {
+        (score.to_string(), Color::White, "--".to_string())
+    }
+}
+
 impl SubModel for GradesModel {
     fn update(&mut self, key: KeyEvent, cache: &LocalCache) {
-        let items = Self::get_flattened_items(cache);
-        let total_items = items.len();
+        let total_items = Self::total_grades(cache);
 
         match key.code {
             KeyCode::Down
@@ -176,7 +202,7 @@ impl SubModel for GradesModel {
             .border_style(Style::default().fg(Color::Cyan))
             .title(Span::styled(
                 " Academic Grades ",
-                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                bold(Color::Yellow),
             ));
 
         let inner_area = block.inner(area);
@@ -205,9 +231,9 @@ impl SubModel for GradesModel {
             return;
         }
 
-        let items = Self::get_flattened_items(cache);
-        if self.selected_index >= items.len() && !items.is_empty() {
-            self.selected_index = items.len() - 1;
+        let total_items = Self::total_grades(cache);
+        if self.selected_index >= total_items && total_items > 0 {
+            self.selected_index = total_items - 1;
         }
 
         // Layout: Top Summary Bar (2 lines) and Body (min 0)
@@ -223,19 +249,19 @@ impl SubModel for GradesModel {
             Span::styled("總學期數: ", Style::default().fg(Color::White)),
             Span::styled(
                 format!("{}  ", total_sems),
-                Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+                bold(Color::Cyan),
             ),
             Span::styled("│  ", Style::default().fg(Color::White)),
             Span::styled("總修學分: ", Style::default().fg(Color::White)),
             Span::styled(
                 format!("{:.1}  ", total_credits),
-                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                bold(Color::Yellow),
             ),
             Span::styled("│  ", Style::default().fg(Color::White)),
             Span::styled("已通過學分: ", Style::default().fg(Color::White)),
             Span::styled(
                 format!("{:.1}  ", passed_credits),
-                Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+                bold(Color::Green),
             ),
             Span::styled("│  ", Style::default().fg(Color::White)),
             Span::styled("通過率: ", Style::default().fg(Color::White)),
@@ -245,7 +271,7 @@ impl SubModel for GradesModel {
                 } else {
                     "--".to_string()
                 },
-                Style::default().fg(Color::Magenta).add_modifier(Modifier::BOLD),
+                bold(Color::Magenta),
             ),
         ];
 
@@ -267,11 +293,7 @@ impl SubModel for GradesModel {
             "成績 (Score)",
             "狀態 (Status)",
         ])
-        .style(
-            Style::default()
-                .add_modifier(Modifier::BOLD)
-                .fg(Color::Cyan),
-        )
+        .style(bold(Color::Cyan))
         .bottom_margin(1);
 
         let mut rows = Vec::new();
@@ -293,11 +315,7 @@ impl SubModel for GradesModel {
 
             rows.push(
                 Row::new(vec![
-                    Cell::from(header_text).style(
-                        Style::default()
-                            .add_modifier(Modifier::BOLD)
-                            .fg(Color::Yellow),
-                    ),
+                    Cell::from(header_text).style(bold(Color::Yellow)),
                     Cell::from(""),
                     Cell::from(""),
                     Cell::from(""),
@@ -329,44 +347,7 @@ impl SubModel for GradesModel {
                     _ => Color::White,
                 };
 
-                let (score_text, score_color, status_text, status_color) = if g.score.is_empty() {
-                    (
-                        "--".to_string(),
-                        Color::Yellow,
-                        "評分中".to_string(),
-                        Color::Yellow,
-                    )
-                } else if g.score.contains("通過") {
-                    (
-                        g.score.clone(),
-                        Color::Green,
-                        "通過".to_string(),
-                        Color::Green,
-                    )
-                } else if let Ok(score_val) = g.score.parse::<f32>() {
-                    if score_val >= 60.0 {
-                        (
-                            format!("{:.0}", score_val),
-                            Color::Green,
-                            "及格".to_string(),
-                            Color::Green,
-                        )
-                    } else {
-                        (
-                            format!("{:.0}", score_val),
-                            Color::Red,
-                            "不及格".to_string(),
-                            Color::Red,
-                        )
-                    }
-                } else {
-                    (
-                        g.score.clone(),
-                        Color::White,
-                        "--".to_string(),
-                        Color::White,
-                    )
-                };
+                let (score_text, score_color, status_text) = grade_display(&g.score);
 
                 let row_style = if is_selected {
                     Style::default().add_modifier(Modifier::BOLD)
@@ -380,22 +361,10 @@ impl SubModel for GradesModel {
                             .fg(name_color)
                             .add_modifier(name_modifier),
                     ),
-                    Cell::from(format!(" {}", g.required_elective)).style(
-                        Style::default()
-                            .fg(type_color)
-                            .add_modifier(Modifier::BOLD),
-                    ),
+                    Cell::from(format!(" {}", g.required_elective)).style(bold(type_color)),
                     Cell::from(format!(" {}", g.credits)).style(Style::default().fg(Color::White)),
-                    Cell::from(format!(" {}", score_text)).style(
-                        Style::default()
-                            .fg(score_color)
-                            .add_modifier(Modifier::BOLD),
-                    ),
-                    Cell::from(format!(" {}", status_text)).style(
-                        Style::default()
-                            .fg(status_color)
-                            .add_modifier(Modifier::BOLD),
-                    ),
+                    Cell::from(format!(" {}", score_text)).style(bold(score_color)),
+                    Cell::from(format!(" {}", status_text)).style(bold(score_color)),
                 ])
                 .style(row_style);
 
@@ -404,13 +373,7 @@ impl SubModel for GradesModel {
             }
 
             // Semester divider spacer row
-            rows.push(Row::new(vec![
-                Cell::from(""),
-                Cell::from(""),
-                Cell::from(""),
-                Cell::from(""),
-                Cell::from(""),
-            ]));
+            rows.push(Row::new([""; 5]));
         }
 
         // Available height for table data rows (area height minus header and bottom margin: 2 lines)

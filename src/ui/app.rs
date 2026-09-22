@@ -11,6 +11,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Clear, Paragraph},
 };
+use crate::ui::submodel::SubModel;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::sync::Arc;
@@ -207,47 +208,15 @@ impl App {
                     }
                 }
                 KeyCode::Down
-                | KeyCode::Char('j')
-                | KeyCode::Char('J')
-                | KeyCode::Char('s')
-                | KeyCode::Char('S') => {
-                    use crate::ui::submodel::SubModel;
-                    if self.state == AppState::Schedule {
-                        self.schedule_model.update(key, &self.cache);
-                    } else if self.state == AppState::Grades {
-                        self.grades_model.update(key, &self.cache);
-                    }
-                }
-                KeyCode::Up
-                | KeyCode::Char('k')
-                | KeyCode::Char('K')
-                | KeyCode::Char('w')
-                | KeyCode::Char('W') => {
-                    use crate::ui::submodel::SubModel;
-                    if self.state == AppState::Schedule {
-                        self.schedule_model.update(key, &self.cache);
-                    } else if self.state == AppState::Grades {
-                        self.grades_model.update(key, &self.cache);
-                    }
-                }
-                KeyCode::Left
-                | KeyCode::Char('h')
-                | KeyCode::Char('H')
-                | KeyCode::Char('a')
-                | KeyCode::Char('A') => {
-                    use crate::ui::submodel::SubModel;
-                    if self.state == AppState::Schedule {
-                        self.schedule_model.update(key, &self.cache);
-                    }
-                }
-                KeyCode::Right
-                | KeyCode::Char('l')
-                | KeyCode::Char('L')
-                | KeyCode::Char('d')
-                | KeyCode::Char('D') => {
-                    use crate::ui::submodel::SubModel;
-                    if self.state == AppState::Schedule {
-                        self.schedule_model.update(key, &self.cache);
+                | KeyCode::Up
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Char('j' | 'J' | 'k' | 'K' | 'h' | 'H' | 'l' | 'L'
+                    | 's' | 'S' | 'w' | 'W' | 'a' | 'A' | 'd' | 'D') => {
+                    match self.state {
+                        AppState::Schedule => self.schedule_model.update(key, &self.cache),
+                        AppState::Grades => self.grades_model.update(key, &self.cache),
+                        _ => {}
                     }
                 }
                 KeyCode::Enter => {
@@ -478,14 +447,12 @@ impl App {
         } else {
             match self.state {
                 AppState::Schedule => {
-                    use crate::ui::submodel::SubModel;
                     self.schedule_model.draw(f, chunks[1], &self.cache);
                 }
                 AppState::CourseInfo(ref c) => {
                     CourseInfoModel::draw(f, chunks[1], c);
                 }
                 AppState::Grades => {
-                    use crate::ui::submodel::SubModel;
                     self.grades_model.draw(f, chunks[1], &self.cache);
                 }
                 AppState::Settings => {

@@ -122,8 +122,6 @@ impl Client {
             body = retry_res.text().await?;
         }
 
-        let _ = std::fs::create_dir_all("scratch");
-        std::fs::write("scratch/grades_dump.html", &body).unwrap_or_default();
 
         if body.contains("應用系統已中斷連線") {
             return Err(anyhow!("查詢成績失敗：應用系統已中斷連線"));
