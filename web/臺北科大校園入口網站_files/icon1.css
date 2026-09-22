@@ -1,0 +1,354 @@
+.btnIcon-close {
+    background-image: url('close.svg');
+}
+.tundra .dijitMenuItemIcon.accessIcon{
+	background-image: url('icon-person-add.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.alertIcon{
+	background-image: url('alert.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.auditIcon{
+	background-image: url('audit.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.addIcon{
+	background-image: url('fileNew.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.calendarIcon{
+	background-image: url('calendar.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.closeIcon{
+	background-image: url('close.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.deleteIcon{
+	background-image: url('icon-delete.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.backIcon{
+	background-image: url('back.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.broomIcon{
+	background-image: url('icon-clear-d.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.editIcon{
+	background-image: url('edit.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.exportIcon{
+	background-image: url('export.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.gemIcon{
+	background-image: url('gem.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.importIcon{
+	background-image: url('import.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.logIcon{
+	background-image: url('log.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.replyIcon{
+	background-image: url('reply.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.modifyIcon{
+	background-image: url('modify.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.fileNewIcon{
+	background-image: url('fileNew.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.folderNewIcon{
+	background-image: url('icon-addfolder.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.downloadIcon{
+	background-image: url('icon-download.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.folderCountIcon{
+	background-image: url('folderCount.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.copyIcon{
+	background-image: url('icon-copy.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.convertIcon{
+	background-image: url('convert.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	background-size: 24px 24px;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.detailIcon{
+	background-image: url('properties.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.historyIcon{
+	background-image: url('icon-reduction.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.infoIcon{
+	background-image: url('icon-info.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.lockIcon{
+	background-image: url('lock.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.mailIcon{
+	background-image: url('icon-mailsend.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.chatIcon{
+	background-image: url('icon-im.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.optionIcon{
+	background-image: url('options.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.printerIcon{
+	background-image: url('printer.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.prohibitIcon{
+	background-image: url('prohibit.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.publishIcon{
+	background-image: url('icon-release.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.refreshIcon{
+	background-image: url('refresh.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.removeDateIcon{
+	background-image: url('removeDate.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.renameIcon{
+	background-image: url('icon-edit.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.reportIcon{
+	background-image: url('report.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.scanIcon{
+	background-image: url('shield.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.searchIcon{
+	background-image: url('icon-search.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.stickyIcon{
+	background-image: url('icon-star-b.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.cancelIcon{
+	background-image: url('icon-star-c.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.syncIcon{
+	background-image: url('sync.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.systemIcon{
+	background-image: url('direk.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.tagsIcon{
+	background-image: url('tags.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.unlockIcon{
+	background-image: url('unlock.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.uploadIcon{
+	background-image: url('icon-fileupload.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.uploadFolderIcon{
+	background-image: url('icon-uploadfolder.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.versionIcon{
+	background-image: url('history.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.viewIcon{
+	background-image: url('view.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.zipDownloadIcon{
+	background-image: url('icon-downloadfolder.svg');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}
+.tundra .dijitMenuItemIcon.zipUploadIcon{
+	background-image: url('zipUpload.png');
+	background-repeat: no-repeat;
+	background-position: 68% 50%;
+	width: 41px;
+	height: 32px;
+}

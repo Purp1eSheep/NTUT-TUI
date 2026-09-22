@@ -1,0 +1,31 @@
+/*aimee(暫)*/
+.sortable{
+    border:1px solid #447799;
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+    margin-top:10px;
+ }
+.sortable td{ 
+    border:1px solid #cccccc;
+    color:#555555;
+    text-align:center;
+    line-height:20px;
+    vertical-align:middle;
+ }
+.sortable th{ 
+    border:1px solid #447799;
+    color:#ffffff;
+    text-align:center;
+    vertical-align:middle;
+    background-color:#0055bb;
+    line-height:30px;
+    font-weight:normal;
+ }
+.sortable tbody tr:nth-child(even) {background-color:#ffffff;}
+.sortable tbody tr:nth-child(odd) {background-color:#efefef;}
+.sortable tbody tr:hover{    
+    background-color:#cfe5ff;
+    cursor:pointer;
+    color:red;
+}

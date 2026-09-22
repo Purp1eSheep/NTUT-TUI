@@ -1,0 +1,56 @@
+table.tbl1
+{
+    /*width: 880px;*/
+    border-collapse: collapse;
+}
+
+table.tbl1 .head{
+     background: #eaa3c2 url("images/tbl_head_bg.png") repeat-x scroll 0 0;
+     border: solid 2px;
+}
+
+table.tbl1 tr th
+{
+    text-align: center;
+    padding:1px;
+    border: solid 1px #888;border-collapse: collapse;border-style: outset;
+    background: #eaa3c2 url("images/tbl_head_bg.png") repeat-x scroll 0 0;
+    font-size:15px;
+    font-weight: bold;
+}
+
+table.tbl1 tr td{
+    text-align: center;
+    padding:1px;
+    border: solid 1px #888;border-collapse: collapse;border-style: outset;
+    <%--font-family: Verdana;--%>
+    font-size:15px;
+}
+
+table.tbl1 tbody tr.alt td
+{
+    text-align: center;
+    background-color: #f7e4ec;
+    padding:1px;
+    border: solid 1px #888;
+    border-collapse: collapse;border-style: outset;
+    <%--font-family: Verdana;--%>
+
+}
+
+table.tbl1 tr.over td,
+table.tbl1 tbody tr.alt.over td
+{
+    background-color: #FFFFCC;
+    cursor: pointer;   
+}
+
+table.tbl1 a
+{
+    text-decoration: underline;
+}
+
+table.tbl1 a:hover
+{
+    text-decoration: none;
+}

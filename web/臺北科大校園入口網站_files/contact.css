@@ -1,0 +1,9 @@
+@charset "utf-8";
+.contactIconBtn{
+	display: flex;
+	flex-wrap: wrap;
+	flex-basis: 50%;
+	height: 75px;
+	text-align: center;
+	cursor: pointer;
+}

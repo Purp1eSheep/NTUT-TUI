@@ -1,0 +1,67 @@
+/*--rwd--*/
+
+@media (max-width:1100px) {
+    .mail-toolbar {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow: auto;
+    }
+}
+
+@media (max-width:768px) {
+    .left-menu {
+        width: 100%;
+        max-height: calc(100% / 3);
+    }
+}
+
+@media (min-width:1200px) {
+    .form-label-title-3 {
+        width: 200px;
+    }
+}
+
+@media (min-width:768px) {
+    .md-200 {
+        width: 200px;
+        min-width: 200px;
+    }
+    .search-group input[type=search] {
+        width: auto;
+    }
+    .searchBar-title {
+        width: 280px;
+    }
+    .form-label-title {
+        width: 72px;
+    }
+    .form-label-title-4 {
+        width: 90px;
+    }
+    .form-label-title-5 {
+        width: 145px;
+    }
+    .profile .left-menu {
+        width:384px;
+    }
+}
+
+@media (min-width: 576px) {
+    .task-tag {
+        opacity: 0;
+    }
+    .task-tag:hover {
+        opacity: 100;
+        transition: .75s all;
+    }
+}
+
+/*- custom delete-*/
+
+@media (max-width:480px) {
+    .main-logo-sm {
+        width: 40px;
+        height: 40px;
+        background-image: url(../images/logo-sm.svg) !important;
+    }
+}

@@ -1,0 +1,59 @@
+/*aimee(暫)*/
+.fancytable{
+    border:1px solid #cccccc;
+    width:100%;
+    border-collapse:collapse;
+}
+   
+.fancytable td{ 
+    border:1px solid #cccccc;
+    color:#555555;
+    text-align:center;
+    line-height:20px;
+    vertical-align:middle;
+ }
+.headerrow1{
+    background-color:#006633;
+}
+.headerrow1 td{
+    color:#ffffff;
+    text-align:left;
+    padding:5px;
+    /*line-height:28px;*/
+}
+.headerrow2{
+    background-color:#006666;
+    font-weight: bold;
+}
+.headerrow2 td{
+    color:#ffffff;
+    text-align:center;
+    line-height:28px;
+    padding:1.5px;
+ }
+.fancytable tbody tr:nth-child(even) {background-color:#ffffff;}
+.fancytable tbody tr:nth-child(odd) {background-color:#efefef;}
+.fancytable tbody tr:hover{    
+    background-color:#efffff;
+    /*cursor:pointer;*/
+}
+.hover {
+    background-color:yellow;
+}
+
+
+input.groovybutton
+{
+   font-size:12px;
+   font-family:Arial,sans-serif;
+   height:30px;
+   cursor:pointer;
+}
+.remark{ 
+   text-align:left;
+   background-color:#FFFFEB;
+   cursor: pointer;
+}
+.cur_name{ /*授課教師/体育室承辦人簽核時，點選課程名稱時...*/
+	cursor:pointer;
+}

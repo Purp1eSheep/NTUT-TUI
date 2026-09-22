@@ -1,0 +1,36 @@
+.no-header .left-menu {
+    border-radius: .5rem;
+    margin: .5rem;
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.no-header .full-main {
+    border-radius: 1rem;
+    padding: .25rem;
+    background-color: rgba(255, 255, 255, 0.5);
+    /*box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;*/
+}
+
+.no-header .full-main-box {
+    margin: 0 .25rem;
+    border-radius: .5rem;
+}
+
+.no-header .full-main .full-main-box {
+    box-shadow: none !important;
+}
+
+.no-header .right-main-box {
+    border-radius: .5rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+.no-header .right-main-topbar {
+    border-radius: .5rem .5rem 0 0;
+}
+
+.no-header .nav-pills-g .nav-link.active,
+.no-header .nav-pills-g .show>.nav-link {
+    color: #000;
+    background-color: #f3f3f3;
+}

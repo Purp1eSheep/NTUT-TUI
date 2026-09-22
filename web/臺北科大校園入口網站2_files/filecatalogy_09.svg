@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="26" height="23.563" viewBox="0 0 26 23.563">
+  <defs>
+    <linearGradient id="linear-gradient" x1="0.5" x2="0.5" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#ffdd53"/>
+      <stop offset="1" stop-color="#f5b400"/>
+    </linearGradient>
+  </defs>
+  <g id="Icon_ionic-ios-folder" data-name="Icon ionic-ios-folder" transform="translate(-2.25 -4.5)">
+    <path id="路径_5474" data-name="路径 5474" d="M28.25,7.642a1.27,1.27,0,0,0-1.323-1.314H11.936a.433.433,0,0,1-.354-.137L10.276,4.906l-.012-.011a1.271,1.271,0,0,0-1-.394H3.683A1.372,1.372,0,0,0,2.25,5.814v4.21c0,.091.1.086.174.04a1.091,1.091,0,0,1,.406-.08H27.67a1.091,1.091,0,0,1,.406.08c.075.046.174.051.174-.04Z" transform="translate(0)" fill="url(#linear-gradient)"/>
+    <path id="路径_5475" data-name="路径 5475" d="M2.25,21.219a1.766,1.766,0,0,0,1.834,1.688H26.393A1.793,1.793,0,0,0,28.25,21.2V5.073a.9.9,0,0,0-.929-.854H3.179a.9.9,0,0,0-.929.854Z" transform="translate(0 5.156)" fill="url(#linear-gradient)"/>
+  </g>
+</svg>

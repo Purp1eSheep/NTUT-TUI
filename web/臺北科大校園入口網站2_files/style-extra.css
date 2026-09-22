@@ -1,0 +1,145 @@
+.no-border-icon {
+	border: none;
+}
+
+#taskListArea .list-group-item:hover .task-tag {
+	opacity: 1;
+}
+
+.fullDrop {
+	background-color: rgba(240, 245, 244, 10);
+	border-radius: 0.5rem;
+	padding: 0.5rem;
+	border: 2px solid #399c75;
+	position: relative;
+	/*overflow-y: hidden;*/
+	z-index: 999;
+}
+
+.fileNameContainer {
+	white-space: nowrap;
+	/* 防止文字換行 */
+	overflow: hidden;
+	/* 隱藏超出框的文字 */
+	text-overflow: ellipsis;
+	/* 用省略號表示截斷的文字 */
+}
+
+.file-upload__modal {
+	cursor: pointer;
+	height: 100%;
+}
+
+.title-left {
+	text-align: left;
+}
+
+.input-width {
+	margin: 1rem !important;
+}
+
+.input-width2 {
+	margin: 1rem 1rem 0 1rem !important;
+}
+
+.btn-right {
+	margin: 0 0 0 auto !important;
+	padding-right: 1rem !important;
+}
+
+.validation-message {
+	margin: 0 1rem 1rem;
+	border-radius: 5px;
+}
+
+.label-grey {
+	background-color: #757575;
+	color: #ffffff;
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.25rem;
+	font-size: .9rem;
+	margin: 0.25rem;
+	font-weight: 400;
+}
+
+.rightClickMenu {
+	position: absolute;
+	z-index: 1000;
+	display: none;
+	min-width: 10rem;
+	padding: 0.5rem 0;
+	margin: 0;
+	font-size: 1rem;
+	color: #212529;
+	text-align: left;
+	list-style: none;
+	background-color: #fff;
+	background-clip: padding-box;
+	border: 1px solid rgba(0, 0, 0, 0.055);
+	border-radius: 0.25rem;
+	box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, .075);
+}
+
+.btn-icon-check {
+	background-image: url(../images/check.svg);
+}
+
+.blockStyle {
+	position: absolute;
+	background-color: rgba(217, 217, 217, 0.8);
+	z-index: 9999;
+	height: 100%;
+	width: 99%;
+	left: 0;
+	margin: 5px;
+	border-radius: 0.25rem;
+}
+
+.input-group-text {
+	font-family: "Ariel", "Noto Sans TC", sans-serif;
+}
+
+.questionMemberPhoto {
+	max-width: 30px;
+	max-height: 30px;
+	border-radius: 50%;
+}
+
+.dragHover {
+	background-color: rgba(255, 165, 0, 0.3);
+}
+
+.warning-modal-icon {
+	background-image: url(../images/alert-warning.svg)
+}
+
+.initDrag {
+	cursor: grab;
+}
+
+.my-handle.theme-group,
+.my-handle.bg-light {
+	background-color: #fcf7c7 !important;
+	/* 拖曳時的背景顏色 */
+	opacity: 0.8 !important;
+	/* 拖曳時的透明度 */
+	border: 2px solid #f8e786 !important;
+	/* 拖曳時的邊框樣式 */
+}
+
+.drive-icon-upload2::before {
+	display: inline-block;
+	content: "";
+	background-image: url(../images/icon-fileupload.svg);
+	background-size: cover;
+	background-repeat: no-repeat;
+	width: 1.2em;
+	height: 1.2em;
+	vertical-align: middle;
+	margin-right: 0.5rem;
+}
+
+.answer-checked-true {
+	background-color: #fff7d4;
+	border-left: 3px solid #eeba0f;
+}

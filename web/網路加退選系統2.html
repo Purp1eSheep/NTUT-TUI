@@ -1,0 +1,271 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- saved from url=(0058)https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule -->
+<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta http-equiv="X-UA-Compatible" content="IE=edge;text/html; charset=UTF-8">
+
+    <title>網路加退選系統</title>
+        
+    <script type="text/javascript" src="./網路加退選系統2_files/jquery-3.7.1.js"></script>
+    <script type="text/javascript" src="./網路加退選系統2_files/jquery.validate.js"></script>
+    <script type="text/javascript" src="./網路加退選系統2_files/WdatePicker.js"></script><link href="./網路加退選系統2_files/WdatePicker.css" rel="stylesheet" type="text/css">
+    <script type="text/javascript" src="./網路加退選系統2_files/asynchro.js"></script> 
+    <!-- <script type="text/javascript" src="js/projutil.js"></script>-->
+    <script type="text/javascript" src="./網路加退選系統2_files/util.js"></script>
+    <script src="./網路加退選系統2_files/jquery.bgiframe-3.0.1.js"></script>
+    <script type="text/javascript" src="./網路加退選系統2_files/jquery-ui.js"></script>
+    <script type="text/javascript" src="./網路加退選系統2_files/wfs.js"></script>
+    
+    <link type="text/css" href="./網路加退選系統2_files/style.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" media="screen" href="./網路加退選系統2_files/cmxform.css">
+    <link rel="stylesheet" type="text/css" media="screen" href="./網路加退選系統2_files/cmxformTemplate.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/tab.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/sche_table.css"> 
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/sort_table.css"> 
+    <!-- 2014.12.23-jim-mark掉，改成下面的<link rel="stylesheet" href="http://code.jquery.com/ui/1.9.2/themes/base/jquery-ui.css" /> -->
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/jquery-ui.css">
+   
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/style.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/style1.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統2_files/tableStyle.css">
+    
+    <link rel="shortcut icon" href="https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule#">  
+
+    <script>
+	    $().ready(function(){
+	        // 在完成 ajax 執行後，呼叫以下 function，方可顯示 ajax 後產生的外字
+	        $( document ).ajaxComplete(function() {
+	             //ajaxGaijis();
+	             // 若資訊系統有使用動態元件，必須為每個新產生的動態元件新增以下事件，使其具自動轉換外字功能(utf-8→big5外字)
+	             /*$("input[type=text]").on("click", function(){cO=this; });
+	             $("input[type=text]").on("blur", function(){onChanged(this); });
+	             $("input[type=text]").on("keydown", function(){lO=this;keyDownEvent(event); });
+	    
+	             $("textarea").on("click", function(){cO=this; });
+	             $("textarea").on("blur", function(){onChanged(this); });
+	             $("textarea").on("keydown", function(){lO=this;keyDownEvent(event); });*/
+	             if (typeof ajaxGaijis !== "undefined") { 
+	                 //execute it
+	                ajaxGaijis();//call Gailis
+	             } else {
+	                 alert('[wfs error]無法正常顯示外字，請稍後再試或洽詢系統管理員!');
+	             }
+	       });
+	        
+	       // 2019.08.26-jim-新增 判斷學分數是否足夠，提示訊息
+	       var creditMsg = '';
+	       var creditMsgFlag = '1';
+	
+	       if (creditMsg != '' && creditMsgFlag == '0'){
+	    	   alert(creditMsg);
+	    	   
+	       }
+	    });
+    </script>
+<script type="text/javascript" src="./網路加退選系統2_files/gws.require.js" id="dynaGWS_require" charset="UTF-8" data-transferred="1"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.compatibility.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.extend.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.gws.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.font.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.wfa.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/trigger.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/ready.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.wime.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/wfs.wcmp.json.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.chromebig5.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/gws.config.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/candidate.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/wime.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/keyboard-changjie.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統2_files/keyboard-phonetic.html"></script><link type="text/css" href="./網路加退選系統2_files/gws.css" media="all" rel="stylesheet" id="dcw-style"><link type="text/css" href="./網路加退選系統2_files/untitle.css" media="all" rel="stylesheet" id="dcw-MingLiuID"><link type="text/css" href="./網路加退選系統2_files/untitle.css" media="all" rel="stylesheet" id="dcw-wimeCSS"></head>
+<body cz-shortcut-listen="true"><div style="position: absolute; z-index: 19700; top: -1970px; left: -1970px; display: none;"><iframe style="width: 185px; height: 197px;" src="./網路加退選系統2_files/My97DatePicker.html" frameborder="0" border="0" scrolling="no"></iframe></div>
+<div id="wrapper">
+    <div id="header">
+        <div id="logo">
+        <img src="./網路加退選系統2_files/logo.jpg">
+        </div>    
+        <div style="text-align:right; padding-top:6px; padding-right:20px; font-size:14px;">歡迎：資工三 113590008 陳子揚 登入<br>  115學年度   第1學期<br></div>
+        <div id="agent_list" style="text-align:center; padding-right:20px; font-size:14px;">
+
+<script>
+/*function changeAgent(type){
+	/*$.ajax({
+		  url: 'ChangeAgent',
+		  type: "Post",
+		  data: type+"="+id_value,
+		  cache: false,
+		  dataType: "text",
+		  error: function() {
+              alert('使用者角色轉換錯誤，請連絡系統管理員。');
+          },
+          success: function(response) {                
+              $("#result").html(response);                     
+          }
+		});
+	
+    $("#post_input").attr("name", type);
+	var id_value = $("sel_user").val();
+	alert('id_value=' + id_value);
+    $("#post_input").val(id_value);
+	$("#agentListForm").submit();
+}*/
+$().ready(function(){
+	 $("#sel_user").change(function() {
+         //alert('hi');		
+		 
+		 
+		 var sel_value = $("#sel_user").val();
+		 var type = sel_value.split(",")[0];
+		 var id_value = sel_value.split(",")[1];
+		 $("#post_input").attr("name", type);
+		 $("#post_input").val(id_value);
+		 $("#agentListForm").submit();
+     });
+	
+	$(".agentList").each(function(index, obj) {
+		
+    });
+});
+</script>
+<form id="agentListForm" method="post" action="https://aps-course.ntut.edu.tw/oads/ChangeAgent">
+
+</form></div> 
+        <!-- <div><p>警告:本學期為測試階段，加退選以紙本加退選作業為依據，<br />建議仍同步完成本系統之加退選作業程序，以便驗証。</p></div> -->
+    </div>
+    <div id="page">
+        <div id="page-bgtop"><!-- start id=page-bgtop-->
+            <div id="page-bgbtm"><!-- start id=page-bgbtm -->            
+                
+                    
+ 
+
+
+
+<style>
+    .paper{
+        font-size: 14px;
+    }
+</style>
+<ul id="qm0" class="qmmc">
+    <li>  
+        <a id="f_ins" href="https://aps-course.ntut.edu.tw/oads/Main?func=Instruct">&gt; 加退選相關說明</a>
+    </li>    
+<li><a>&gt; 加退選課程作業</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=StuDepBoard" id="StuDepBoard">系所佈告欄</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule" id="ShowSchedule" style="color: rgb(255, 0, 0);">顯示課表</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=CheckCourseStatus" id="CheckCourseStatus">個人目前選課狀況</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=QueryCourse" id="QueryCourse">加選課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=DropCourse" id="DropCourse">退選課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=CancelCourse" id="CancelCourse">撤銷待簽核課程</a></li> 
+     </ul>
+</li>
+<li><a><span class="paper">&gt; 特殊情形加退選作業</span><br>&nbsp;(第2週起線上申請)</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=Print" id="Print">一般課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=PrintEduCurr" id="PrintEduCurr">教育學程</a></li> 
+     </ul>
+</li>
+<li><a>&gt; 確認選課作業</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=ConfirmCourseResult" id="ConfirmCourseResult">選課確認</a></li> 
+     </ul>
+</li>
+<script>$('#ShowSchedule').css({'color':'red'});</script>
+
+    <li>
+        <a>&gt; 相關連結</a>
+        <ul>
+        <li><a href="https://aps.ntut.edu.tw/course/tw/SearchProgram.jsp?format=-1&amp;year=115&amp;sem=1" target="_blank">學程專區</a></li>
+        <li><a href="https://aps.ntut.edu.tw/course/tw/SearchMProgram.jsp?format=-1&amp;year=115&amp;sem=1" target="_blank">微學程課程專區</a></li>  <!-- 2024.09.24-jim-新增 -->
+        <li><a href="https://oaa.ntut.edu.tw/p/412-1008-13058.php?Lang=zh-tw" target="_blank">第二專長課程專區</a></li>
+        <li><a href="http://www.ntut.edu.tw/" target="_blank">臺北科技大學首頁</a></li>
+        </ul>
+    </li>
+
+    <li>
+        <a href="https://aps-course.ntut.edu.tw/oads/Main?func=Logout">&gt; 登出系統</a>
+    </li> 
+    <li class="qmclear">&nbsp;</li>
+
+
+</ul>
+                    
+                
+                <div id="content"><!-- start content-->  
+                    <div class="post"><!-- start post-->
+                        
+
+
+
+<script type="text/javascript">
+$().ready(function(){
+
+});
+</script>
+
+<h1 class="func_title">顯示課表</h1>
+<table class="fancytable">
+    <thead>
+        <tr class="headerrow1">
+	        <td style="text-align:center; background:#74a86e;">星期<br>\<br>節次 </td>
+            <td style="text-align:center;">星期日</td>
+	        <td style="text-align:center;">星期一</td>
+	        <td style="text-align:center;">星期二</td>
+            <td style="text-align:center;">星期三</td>
+            <td style="text-align:center;">星期四</td>
+            <td style="text-align:center;">星期五</td>
+            <td style="text-align:center;">星期六</td>
+        </tr>
+    </thead>
+    <tbody><tr><td style="text-align:center;background:#c1b300;color:white;">1</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"><u>366814</u><br>創業概論<br>(許再安)<br>六教527(e)</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">2</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"><u>364890</u><br>物聯網安全技術<br>(張世豪)<br>六教525(e)</td><td style="text-align:center;"><u>366814</u><br>創業概論<br>(許再安)<br>六教527(e)</td><td style="text-align:center;"></td><td style="text-align:center;"><u>362048</u><br>資料庫系統<br>(劉建宏)<br>六教327(e)</td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">3</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"><u>362048</u><br>資料庫系統<br>(劉建宏)<br>六教327(e)</td><td style="text-align:center;"><u>364890</u><br>物聯網安全技術<br>(張世豪)<br>六教525(e)</td><td style="text-align:center;"><u>364889</u><br>編譯器原理<br>(林濬璈)<br>科研大樓334e</td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">4</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"><u>362048</u><br>資料庫系統<br>(劉建宏)<br>六教327(e)</td><td style="text-align:center;"><u>364890</u><br>物聯網安全技術<br>(張世豪)<br>六教525(e)</td><td style="text-align:center;"><u>364889</u><br>編譯器原理<br>(林濬璈)<br>科研大樓334e</td><td style="text-align:center;"></td></tr><tr></tr><tr><td style="text-align:center;background:#c1b300;color:red;">N</td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td><td style="text-align:center;background:#ffffcc;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">5</td><td style="text-align:center;"></td><td style="text-align:center;"><u>364888</u><br>資訊安全<br>(陳香君)<br>六教327(e)</td><td style="text-align:center;"></td><td style="text-align:center;"><u>364889</u><br>編譯器原理<br>(林濬璈)<br>科研大樓334e</td><td style="text-align:center;"><u>362270</u><br>工程數學(一)<br>(郭志宇)<br>三教208(e)</td><td style="text-align:center;"><u>362270</u><br>工程數學(一)<br>(郭志宇)<br>三教208(e)</td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">6</td><td style="text-align:center;"></td><td style="text-align:center;"><u>364888</u><br>資訊安全<br>(陳香君)<br>六教327(e)</td><td style="text-align:center;"><u>364888</u><br>資訊安全<br>(陳香君)<br>科研大樓234e</td><td style="text-align:center;"></td><td style="text-align:center;"><u>362270</u><br>工程數學(一)<br>(郭志宇)<br>三教208(e)</td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">7</td><td style="text-align:center;"></td><td style="text-align:center;"><u>366961</u><br>藝術概論<br>(章韶洵)<br>六教527(e)</td><td style="text-align:center;"></td><td style="text-align:center;"><u>362049</u><br>微算機系統實習<br>(陳彥霖)<br>科研大樓1222</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">8</td><td style="text-align:center;"></td><td style="text-align:center;"><u>366961</u><br>藝術概論<br>(章韶洵)<br>六教527(e)</td><td style="text-align:center;"></td><td style="text-align:center;"><u>362049</u><br>微算機系統實習<br>(陳彥霖)<br>科研大樓1222</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#c1b300;color:white;">9</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"><u>362049</u><br>微算機系統實習<br>(陳彥霖)<br>科研大樓1222</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr></tr><tr><td colspan="8"></td></tr><tr><td style="text-align:center;background:#918600;color:white;">A</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#918600;color:white;">B</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#918600;color:white;">C</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr><tr><td style="text-align:center;background:#918600;color:white;">D</td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:center;"></td></tr></tbody></table><br><br><b><h1 align="center" style="color:#0f0ce1;">沒有上課時間之課程</h1></b><table align="center" border="1" style="width:50%;">
+	        <thead>
+	        <tr class="headerrow1">
+	            <td style="text-align:center;">課號</td>
+	            <td style="text-align:center;">課程名稱</td>
+	        </tr>
+	        </thead>
+          <tbody><tr><td style="text-align:center;">362050</td><td>實務專題(一)</td></tr>
+</tbody></table>
+<div id="course_info">
+    <div id="exch_que"></div>  
+    <div id="exch_ok"></div> 
+</div>
+<hr><br>
+<div id="time_detail">
+    <table border="1" class="fancytable">
+        <thead><tr><td colspan="5" style="font-size: 14px; font-weight: bold;color: blue;">上課時間表</td></tr></thead>
+        <tbody><tr>
+            <td>第1節：08:10~09:00</td>
+            <td>第2節：09:10~10:00</td>
+            <td>第3節：10:10~11:00</td>
+            <td>第4節：11:10~12:00</td>
+            <td><font color="red">第N節：12:10~13:00</font></td>
+        </tr>
+        <tr>
+            <td>第5節：13:10~14:00</td>
+            <td>第6節：14:10~15:00</td>
+            <td>第7節：15:10~16:00</td>
+            <td>第8節：16:10~17:00</td>
+            <td>第9節：17:10~18:00</td>
+        </tr>
+        <tr>
+            <td>第A節：18:30~19:20</td>
+            <td>第B節：19:20~20:10</td>
+            <td>第C節：20:20~21:10</td>
+            <td>第D節：21:10~22:00</td>
+            <td></td>
+        </tr>
+    </tbody></table>
+</div>
+                    </div><!--end post-->
+                </div><!-- end content -->
+
+                <div style="clear:both"></div>
+            </div><!-- end id=page-bgbtm -->
+        </div><!-- end id=page-bgtop -->
+    </div><!-- start id=page -->
+    <div id="footer">
+        
+<p>Copyright © 2014 國立臺北科技大學 National Taipei University of Technology</p>
+<p>洽詢電話：【日間部】(02)27712171 #1114~#1119教務處註冊組
+【進修部】(02)2771-2171 #1723、1727 教務組</p>
+<!-- <p>網路加退系統問題請聯絡 計網中心 校務資訊組 #3257 余勃蒼 先生；教師指導研究生登錄系統問題請聯絡 計網中心 校務資訊組 #3259 吳孟芙 小姐</p> -->
+    </div>
+</div>
+
+<script type="text/javascript" charset="utf-8" src="./網路加退選系統2_files/gws.setting.js"></script><script type="text/javascript" charset="utf-8" src="./網路加退選系統2_files/gws.require.config.js"></script></body></html>

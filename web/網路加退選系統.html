@@ -1,0 +1,346 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- saved from url=(0040)https://aps-course.ntut.edu.tw/oads/Main -->
+<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta http-equiv="X-UA-Compatible" content="IE=edge;text/html; charset=UTF-8">
+
+    <title>網路加退選系統</title>
+        
+    <script type="text/javascript" src="./網路加退選系統_files/jquery-3.7.1.js"></script>
+    <script type="text/javascript" src="./網路加退選系統_files/jquery.validate.js"></script>
+    <script type="text/javascript" src="./網路加退選系統_files/WdatePicker.js"></script><link href="./網路加退選系統_files/WdatePicker.css" rel="stylesheet" type="text/css">
+    <script type="text/javascript" src="./網路加退選系統_files/asynchro.js"></script> 
+    <!-- <script type="text/javascript" src="js/projutil.js"></script>-->
+    <script type="text/javascript" src="./網路加退選系統_files/util.js"></script>
+    <script src="./網路加退選系統_files/jquery.bgiframe-3.0.1.js"></script>
+    <script type="text/javascript" src="./網路加退選系統_files/jquery-ui.js"></script>
+    <script type="text/javascript" src="./網路加退選系統_files/wfs.js"></script>
+    
+    <link type="text/css" href="./網路加退選系統_files/style.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" media="screen" href="./網路加退選系統_files/cmxform.css">
+    <link rel="stylesheet" type="text/css" media="screen" href="./網路加退選系統_files/cmxformTemplate.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/tab.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/sche_table.css"> 
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/sort_table.css"> 
+    <!-- 2014.12.23-jim-mark掉，改成下面的<link rel="stylesheet" href="http://code.jquery.com/ui/1.9.2/themes/base/jquery-ui.css" /> -->
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/jquery-ui.css">
+   
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/style.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/style1.css">
+    <link rel="stylesheet" type="text/css" href="./網路加退選系統_files/tableStyle.css">
+    
+    <link rel="shortcut icon" href="https://aps-course.ntut.edu.tw/oads/Main#">  
+
+    <script>
+	    $().ready(function(){
+	        // 在完成 ajax 執行後，呼叫以下 function，方可顯示 ajax 後產生的外字
+	        $( document ).ajaxComplete(function() {
+	             //ajaxGaijis();
+	             // 若資訊系統有使用動態元件，必須為每個新產生的動態元件新增以下事件，使其具自動轉換外字功能(utf-8→big5外字)
+	             /*$("input[type=text]").on("click", function(){cO=this; });
+	             $("input[type=text]").on("blur", function(){onChanged(this); });
+	             $("input[type=text]").on("keydown", function(){lO=this;keyDownEvent(event); });
+	    
+	             $("textarea").on("click", function(){cO=this; });
+	             $("textarea").on("blur", function(){onChanged(this); });
+	             $("textarea").on("keydown", function(){lO=this;keyDownEvent(event); });*/
+	             if (typeof ajaxGaijis !== "undefined") { 
+	                 //execute it
+	                ajaxGaijis();//call Gailis
+	             } else {
+	                 alert('[wfs error]無法正常顯示外字，請稍後再試或洽詢系統管理員!');
+	             }
+	       });
+	        
+	       // 2019.08.26-jim-新增 判斷學分數是否足夠，提示訊息
+	       var creditMsg = '';
+	       var creditMsgFlag = '0';
+	
+	       if (creditMsg != '' && creditMsgFlag == '0'){
+	    	   alert(creditMsg);
+	    	   
+	       }
+	    });
+    </script>
+<script type="text/javascript" src="./網路加退選系統_files/gws.require.js" id="dynaGWS_require" charset="UTF-8" data-transferred="1"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.compatibility.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.extend.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.gws.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.font.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.wfa.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/trigger.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/ready.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.wime.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/wfs.wcmp.json.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.chromebig5.js"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/candidate.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/wime.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/keyboard-changjie.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/keyboard-phonetic.html"></script><script type="text/javascript" charset="utf-8" async="" src="./網路加退選系統_files/gws.config.js"></script><link type="text/css" href="./網路加退選系統_files/gws.css" media="all" rel="stylesheet" id="dcw-style"><link type="text/css" href="./網路加退選系統_files/untitle.css" media="all" rel="stylesheet" id="dcw-MingLiuID"><link type="text/css" href="./網路加退選系統_files/untitle.css" media="all" rel="stylesheet" id="dcw-wimeCSS"></head>
+<body cz-shortcut-listen="true"><div style="position: absolute; z-index: 19700; top: -1970px; left: -1970px; display: none;"><iframe style="width: 185px; height: 197px;" src="./網路加退選系統_files/My97DatePicker.html" frameborder="0" border="0" scrolling="no"></iframe></div>
+<div id="wrapper">
+    <div id="header">
+        <div id="logo">
+        <img src="./網路加退選系統_files/logo.jpg">
+        </div>    
+        <div style="text-align:right; padding-top:6px; padding-right:20px; font-size:14px;">歡迎：資工三 113590008 陳子揚 登入<br>  115學年度   第1學期<br></div>
+        <div id="agent_list" style="text-align:center; padding-right:20px; font-size:14px;">
+
+<script>
+/*function changeAgent(type){
+	/*$.ajax({
+		  url: 'ChangeAgent',
+		  type: "Post",
+		  data: type+"="+id_value,
+		  cache: false,
+		  dataType: "text",
+		  error: function() {
+              alert('使用者角色轉換錯誤，請連絡系統管理員。');
+          },
+          success: function(response) {                
+              $("#result").html(response);                     
+          }
+		});
+	
+    $("#post_input").attr("name", type);
+	var id_value = $("sel_user").val();
+	alert('id_value=' + id_value);
+    $("#post_input").val(id_value);
+	$("#agentListForm").submit();
+}*/
+$().ready(function(){
+	 $("#sel_user").change(function() {
+         //alert('hi');		
+		 
+		 
+		 var sel_value = $("#sel_user").val();
+		 var type = sel_value.split(",")[0];
+		 var id_value = sel_value.split(",")[1];
+		 $("#post_input").attr("name", type);
+		 $("#post_input").val(id_value);
+		 $("#agentListForm").submit();
+     });
+	
+	$(".agentList").each(function(index, obj) {
+		
+    });
+});
+</script>
+<form id="agentListForm" method="post" action="https://aps-course.ntut.edu.tw/oads/ChangeAgent">
+
+</form></div> 
+        <!-- <div><p>警告:本學期為測試階段，加退選以紙本加退選作業為依據，<br />建議仍同步完成本系統之加退選作業程序，以便驗証。</p></div> -->
+    </div>
+    <div id="page">
+        <div id="page-bgtop"><!-- start id=page-bgtop-->
+            <div id="page-bgbtm"><!-- start id=page-bgbtm -->            
+                
+                    
+ 
+
+
+
+<style>
+    .paper{
+        font-size: 14px;
+    }
+</style>
+<ul id="qm0" class="qmmc">
+    <li>  
+        <a id="f_ins" href="https://aps-course.ntut.edu.tw/oads/Main?func=Instruct" style="color: rgb(255, 0, 0);">&gt; 加退選相關說明</a>
+    </li>    
+<script>$('#f_ins').css({'color':'red'});</script>
+<li><a>&gt; 加退選課程作業</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=StuDepBoard" id="StuDepBoard">系所佈告欄</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule" id="ShowSchedule">顯示課表</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=CheckCourseStatus" id="CheckCourseStatus">個人目前選課狀況</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=QueryCourse" id="QueryCourse">加選課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=DropCourse" id="DropCourse">退選課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=CancelCourse" id="CancelCourse">撤銷待簽核課程</a></li> 
+     </ul>
+</li>
+<li><a><span class="paper">&gt; 特殊情形加退選作業</span><br>&nbsp;(第2週起線上申請)</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=Print" id="Print">一般課程</a></li> 
+     
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=PrintEduCurr" id="PrintEduCurr">教育學程</a></li> 
+     </ul>
+</li>
+<li><a>&gt; 確認選課作業</a>
+<ul>
+
+                       <li><a href="https://aps-course.ntut.edu.tw/oads/Main?func=ConfirmCourseResult" id="ConfirmCourseResult">選課確認</a></li> 
+     </ul>
+</li>
+<script>$('#Instruct').css({'color':'red'});</script>
+
+    <li>
+        <a>&gt; 相關連結</a>
+        <ul>
+        <li><a href="https://aps.ntut.edu.tw/course/tw/SearchProgram.jsp?format=-1&amp;year=115&amp;sem=1" target="_blank">學程專區</a></li>
+        <li><a href="https://aps.ntut.edu.tw/course/tw/SearchMProgram.jsp?format=-1&amp;year=115&amp;sem=1" target="_blank">微學程課程專區</a></li>  <!-- 2024.09.24-jim-新增 -->
+        <li><a href="https://oaa.ntut.edu.tw/p/412-1008-13058.php?Lang=zh-tw" target="_blank">第二專長課程專區</a></li>
+        <li><a href="http://www.ntut.edu.tw/" target="_blank">臺北科技大學首頁</a></li>
+        </ul>
+    </li>
+
+    <li>
+        <a href="https://aps-course.ntut.edu.tw/oads/Main?func=Logout">&gt; 登出系統</a>
+    </li> 
+    <li class="qmclear">&nbsp;</li>
+
+
+</ul>
+                    
+                
+                <div id="content"><!-- start content-->  
+                    <div class="post"><!-- start post-->
+                        
+
+
+
+ 
+
+<script>
+    $(function() {
+        $( "#tabs" ).tabs();
+    });
+</script>
+<style type="text/css">
+.board {
+    width: 100%;
+    background-color: #ffcccc;
+    color: red;
+    font-size: 20px;
+}
+
+p.content {
+    font-size: 1em;
+}
+</style>
+
+<h1 class="func_title">加退選相關說明</h1>
+
+<form method="post" style="font-size:14px;">
+    <fieldset>
+	    
+	    
+	        <legend>日間部-網路加退選系統使用說明</legend>
+	        <!-- <div class="board">
+	            <p>重要公告</p>
+	            <p class="content">(系統中斷公告)謹訂於2/25（四）10:00~16:00進行系統維護作業。影響範圍：教職員相關功能，學生選課部分不受影響。</p>
+	        </div> -->
+	        <p>詳細操作畫面說明請由此 <a href="https://aps-course.ntut.edu.tw/oads/user_guide4student.pdf" target="_blank" style="color:blue;">下載</a></p>
+	        <p>一、學生選課相關辦法如下：</p>
+            <ol>
+                <li>(一) <a target="_blank" href="https://oaa.ntut.edu.tw/var/file/8/1008/img/2966/E1.pdf">國立臺北科技大學學生選課辦法(教務處法規E1)</a></li>
+                <li>(二) <a target="_blank" href="https://oaa.ntut.edu.tw/var/file/8/1008/img/2966/E2.pdf">國立臺北科技大學專科部學生選課辦法(教務處法規E2)</a></li>
+                <li>(三) <a target="_blank" href="https://oaa.ntut.edu.tw/var/file/8/1008/img/2966/E3.pdf">國立臺北科技大學跨部選課實施要點(教務處法規E3)</a></li>
+                <li>(四) <a target="_blank" href="https://oaa.ntut.edu.tw/var/file/8/1008/img/2966/E4.pdf">國立臺北科技大學校際選課實施準則(教務處法規E4)</a></li>
+            </ol>
+            <p>二、畢業審查依入學年度之各系所課程標準，課程標準查詢網址：<a target="_blank" href="https://aps.ntut.edu.tw/course/tw/Cprog.jsp?format=-1">https://aps.ntut.edu.tw/course/tw/Cprog.jsp?format=-1</a></p>
+            <p>三、115學年度第1學期選課日程表 <a href="https://aps-course.ntut.edu.tw/oads/adg2_detail.pdf" target="_blank" style="color:blue;">詳細</a></p>
+            <img src="./網路加退選系統_files/adg2_stu_schedule.jpg" width="1000">
+            <p>四、課程查詢系統 <a href="https://aps.ntut.edu.tw/course/tw/course.jsp" target="_blank" style="color:blue;">連結</a></p>
+            <p>五、重要叮嚀：</p>
+            <ol>
+                <li>01.本學期各項課程說明：
+                    <ol>
+                        <li><font color="blue">(1)課程有大學部、研究所合開課程</font><font color="red">（如國際觀培養課程、創新創業課程等）</font><font color="blue">，依學生身分採認學分不同，同學請審慎選課(選課路徑：加選課程/教務處/校院級課程)。</font></li>
+                        <li><font color="blue">(2)學程、微學程課程、英語授課，請善用課程查詢專區。</font></li>
+                        <li><font color="blue">(3)第二專長、輔系、雙主修等選修指定課程請逕至各系<u>上課時間表</u>查詢。</font></li>
+                    </ol>
+                </li>
+                <li>02.通識博雅課程於課程系統中，<b>每門課程之備註欄資訊，註明課程向度資訊，請於選課前務必確認屬性。通識博雅課程</b>學分及向度相關事宜請參考通識教育中心/課程資訊，網頁：<a target="_blank" href="https://gec.ntut.edu.tw/p/412-1021-9486.php?Lang=zh-tw">https://gec.ntut.edu.tw/p/412-1021-9486.php?Lang=zh-tw</a></li>
+                <li>03.大三（含）以上學生不開放提前加選【體育課程】。加退選第一、二天保留給大一、大二學生「原時間」加退選體育專項。大三、大四、重修生、延修生第三天開始加選體育專項。</li>
+                <li>04.「專業職場英文銜接計畫」系列課程之「語文測驗」課程為大學部及專科部英文畢業門檻補救措施之修習課程，學生選讀課程前英檢成績須達「校內英語能力畢業門檻鑑定考試」C級分或D級分，且於「校園入口網站/資訊系統/教務系統/學業成績查詢專區/查詢英語畢業門檻」確認已登錄資料後方得修讀。</li>
+                <li>05.學生申請修讀「校外實習」類課程、「跨領域專題」、「自主學習」、「校際選課」等課程，須經事先審查，無法直接於線上選課。請於選課期間逕與審查相關單位確認同意修讀審核結果，同意修讀之課程學分數計入當學期修習學分數內，並自115年9月7日起開放選課，請同學務必審慎計算本學期擬修學分數，須符合本校「學生選課辦法」第2條規定每學期修習學分數上下限規定。                
+                    <br>如已獲同意選修校外實習9學分課程之學生，學期內不得再修讀其它課程，並請於開學後二週內加退選期間自行完成退選其他課程。
+                    <br>日間部大學部、專科部暑期「校外實習」為必修課程，請於畢業前擇一暑期與各系辦理完成廠商媒合與選課作業。
+                </li>
+                <li>06.有關跨系所、跨部及跨校修課之學分採認請洽各系所院辦公室、通識課程請洽詢通識中心、體育課程請洽體育室、共同英文課程請洽英文系之承辦人查詢及審核。</li>
+                <li>07.校際選課請參考教務處網頁(路徑：教務處/選課/校際選課，網址：<a target="_blank" href="https://oaa.ntut.edu.tw/p/412-1008-12844.php?Lang=zh-tw">https://oaa.ntut.edu.tw/p/412-1008-12844.php?Lang=zh-tw</a>)。</li>
+                <li>08.臺北聯大系統學校課程互選：
+	                <ol>
+	                    <li>(1)本校與「國立臺北大學」、「臺北醫學大學」、「國立臺灣海洋大學」合作辦理，請於開學加退選期間加選課程。</li>
+	                    <li><font color="red">(2)課程類別：</font>
+	                        <ol>
+	                            <li>A.通識/博雅課程，每門課選修人數以1~5名為限。（選課路徑：加選課程/通識中心/博雅選修—跨校）</li>
+	                            <li>B.英文課程。（選課路徑：加選課程/教務處/跨校選課-合作學校名稱）</li>
+	                        </ol>
+	                    </li>
+	                </ol>
+	            </li>
+                <li>09.低修申請之加退選注意事項：凡符合低修申請條件之同學請於115年8月31日（星期一）至9月9日（星期三）至教務處註冊組辦理申請，經教務處審核通過者，將收到系統發信通知（本校E-Mail信箱）並得於加退選截止日9月18日（五）前逕至網路加退選系統選課。申請低修通過者不得再申請期中撤選。
+                </li><li>10.預計（115學年度）畢業生注意事項：
+                    <ol>
+                        <li>(1)專科部、大學部應屆畢業生及延修生已修習之學分，請至「校園入口網站/教務系統/學業成績查詢專區/查詢畢業資格審查」查詢。若屬【尚未通過之必修課程】及【選修課程學分不足】者，請於加退選課期間安排補修和重修課程。</li>
+                        <li>(2)已重補修通過之必修課程非本系科者，畢業資格審查結果列於「尚待確認之所有修習及格課程」內者，請儘速於第二週前完成學分抵免事宜。另於本學期辦理之學分抵免或英文畢業門檻登錄資料不會即時更新於查詢專區，請先以人工方式採計，俟發放畢業資格審查大表時請再上網確認。逾期申請抵免者，學分數請以人工方式自行加計。</li>
+                        <li>(3)已修習及格之非本系課程，待認列為跨系所專業選修學分之課程，呈現於「尚待確認之所有修習及格課程」內，系統無法進行分類計算，請自行以人工方式採計至專業選修學分。</li>
+                        <li>(4)畢業資格查詢專區僅提供參考，畢業資格仍須依各系課程標準及學校相關規定審核。</li>
+                    </ol>
+                </li>
+            </ol>
+            <p>六、加、退選方式</p>
+            <ol> 
+            	<li>＊全學年之課程，必須按照課程先後順序修習，且不得修習上課時間互相衝突之課程（本校學生選課辦法第4條第1項）。</li>
+            	<li>＊必修課程第一次修讀以本系（班）課程為原則（本校學生選課辦法第4條第2項）。大一、大二生之共同英文，請依分發之班級上課。</li>
+                <li>1.請一律使用網路加退選系統。(「校外實習」、「跨領域專題」、「自主學習」、「校際選課」等課程除外）。</li>
+                <li>2.請留意【學分上下限】之規定。專科部1~3年級學分上限32學分、專科部1~3年級學分下限20學分、專科部4~5年級學分上限28學分、專科部4~5年級學分下限12學分、專科部延修生至少1門課；大學部1~4年級學分上限25學分、大學部1~3年級學分下限16學分，大學部1~3年級外籍生學分下限12學分，大學部4年級下限9學分、大學部延修生至少1門課；研究生學分上下限為3~13學分、管理學院日間部碩士班學生<b>（不含外國學生專班及資財系碩士班）</b>得依所屬系所規定，不得多於十六學分。研究生修足應修學分數後，不受每學期最低學分數之限制。獲准低修者須符合本校「學生選課辦法」第2條最低應修學分數規定。
+                    <table border="1" align="center">
+                        <tbody><tr align="center"><td>身分別</td><td>專一~專三</td><td>專四~專五</td><td>專科部延畢生</td><td colspan="2">大學部1~3年級</td><td>4年級</td><td>大學部延畢生</td><td>機電、電資、<br>工程、設計、人社、<br>創新學院研究生(碩、博)</td><td colspan="2">日間部管理學院<br>研究生<br>(碩、博)</td></tr>
+                        <tr align="center"><td>學分數下限</td><td>20</td><td>12</td><td>至少一門課</td><td>16</td><td>12<br>(外籍生)</td><td>9</td><td>至少一門課</td><td>3</td><td colspan="2">3</td></tr>
+                        <tr align="center"><td>學分數上限</td><td>32</td><td>28</td><td>28</td><td colspan="4">25</td><td>13</td><td>13<br>(管理學院外國學生<br>專班、資財系碩士班及<br>管理學院博士班)</td><td>16<br>(工管系碩士班及<br>經管系碩士班)</td></tr>
+                    </tbody></table></li>
+                <li>3. 開學第1~2週：
+                    <ol>
+                        <li>(1)加選：加退選課程作業選擇【加選課程】→ 輸入欲加選課程課號 → 送出加選課程清單（至多10筆）或由班級查詢開課資料並勾選欲加選之課程。</li>
+                        <li>(2)退選：加退選課程作業選擇【退選課程】→ 勾選欲退選課程 → 送出退選課程清單。</li>
+                    </ol>
+                </li>
+                <li><font color="red">4.倘有下列情形，於開學第2週（115年9月14日至9月18日）可於本系統列印「特殊情形紙本加退選單」（仍須符合本校學則及選課辦法第8條規定）：</font>
+                    <ol>
+                        <li>(1)加修第三門通識（或有通識課程無法線上加選情形）。</li>
+                        <li>(2)修讀他系實務專題類課程（加退選第1週起即可列印）。</li>
+                        <li>(3)雙主修與輔系學生，如遇加修系或輔系課程之修習人數已達上限或下限，無法於線上加退選者。</li>
+                        <li>(4)經授課教師及開課單位同意加選課程，如：課程修課人數超過教室容量之情形。</li>
+                    </ol>
+                </li>
+             </ol>
+            <p>七、選課<font color="red">簽核及確認核對</font></p>
+            <ol>
+                <li>1. 學生可於加退選課程作業點選【個人目前選課狀況】確認教師線上簽核情形。</li>
+                <li>2. 請於開學第三週起登入本系統，在確認選課作業點選【選課確認】，確認本學期所選課程後，於最下方點選【確認】鍵。若有疑義請暫緩點選，確認並請立即向教務處註冊組查明或更正後，再進行點選。如有錯誤應於第四週前向註冊組申請索取選課異動報告書申請更正。未完成確認選課結果，無法登錄期中撤選及期末網路預選作業。</li>
+                <li>3. <font color="red">請同學維護自身學習權益，請於第四週結束前儘速完成選課確認，學生如未按時上網確認選課，將以本系統紀錄作為選課結果，倘日後發現選課有誤時，不得有所異議，其衍生之錯誤須自行負責，不再受理其請求補救。</font></li>
+                <li>4. 教務處得逕予註銷不符選課規定各課程，並通知學生。當學期已註冊、選課，惟未選足學分數者，經通知未依限補選課，應令休學。休學期限已屆滿，應令退學。</li>
+            </ol>
+            <p>八、<font color="red">其他選課相關注意事項</font></p>
+            <ol>
+                <li>1. 本學期已獲申請【抵免】或【免修】課程核准的學生，請於加退選期間自行辦理退選已抵免/免修之課程。</li>
+                <li>2. 大學部學生前學期學業成績名次在該系組班學生數前20%以內者，或雙主修學生前學期學業成績名次在該系組班學生數前40%以內者，經授課教師及系（班）主任核可後得加修，並得修習本系組或他系組較高年級之必、選修課程，且當學期至多以31學分為上限（本校學生選課辦法第3條第1項）。</li>
+                <li>3. 研究生請留意碩士生須修習【論文】2次、博士生須修習【博士論文】4次，原則上每學期修一門，請依系所院規定修讀完畢，以利學位考試申請。</li>
+                <li>4. 研究生請留意畫面右上角之【指導教授】是否正確，如有錯誤，請洽各系辦承辦人員更正，以免影響指導教授簽核課程。</li>
+                <li>5. 五專三年級以上學生得於校內修讀大學部一、二年級課程。四年級學生每學期得修習一門大學部三年級以上之課程，五年級學生得增加一門。另前學期學業成績名次在該科該年級學生數前20%以內者，次學期得再加修一門課程。前述課程需經授課教師及科主任核可方得修習。
+                                            五年級學生跨大學部及跨校選課修習學分數，不受以不超過當學期修習總學分數三分之一之限制。（專科部學生選課辦法第5條）</li>
+            </ol>
+            <p>九、其他</p>
+            <ol>
+                <li>登錄專業證照抽獎活動開跑，多項大獎請不要錯過，敬請踴躍上傳！詳洽研發處網址<a href="https://rnd.ntut.edu.tw/p/412-1042-14563.php?Lang=zh-tw" target="blank" style="color:blue;">https://rnd.ntut.edu.tw/p/412-1042-14563.php?Lang=zh-tw</a></li>
+            </ol>
+	      
+
+	</fieldset>
+</form>
+
+
+                    </div><!--end post-->
+                </div><!-- end content -->
+
+                <div style="clear:both"></div>
+            </div><!-- end id=page-bgbtm -->
+        </div><!-- end id=page-bgtop -->
+    </div><!-- start id=page -->
+    <div id="footer">
+        
+<p>Copyright © 2014 國立臺北科技大學 National Taipei University of Technology</p>
+<p>洽詢電話：【日間部】(02)27712171 #1114~#1119教務處註冊組
+【進修部】(02)2771-2171 #1723、1727 教務組</p>
+<!-- <p>網路加退系統問題請聯絡 計網中心 校務資訊組 #3257 余勃蒼 先生；教師指導研究生登錄系統問題請聯絡 計網中心 校務資訊組 #3259 吳孟芙 小姐</p> -->
+    </div>
+</div>
+
+<script type="text/javascript" charset="utf-8" src="./網路加退選系統_files/gws.setting.js"></script><script type="text/javascript" charset="utf-8" src="./網路加退選系統_files/gws.require.config.js"></script></body></html>

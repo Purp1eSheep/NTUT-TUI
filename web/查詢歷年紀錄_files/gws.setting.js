@@ -1,0 +1,1 @@
+dynaSetting={gws:{user:{lang:'CHT',configVersion:'NTUT',oneFont:false,compatibilityDebug:false,cssTempPath:'lib/css/fontcss/'}},require:{level:3,isDebug:false}}
