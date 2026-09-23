@@ -1,3 +1,10 @@
+pub mod cache;
+pub mod login;
+pub mod messages;
+
+pub use cache::LocalCache;
+pub use messages::Message;
+
 use crate::api::Client;
 use crate::auth;
 use anyhow::Result;
@@ -6,73 +13,26 @@ use crossterm::event::{Event, EventStream, KeyCode, KeyEvent, KeyEventKind};
 use futures::StreamExt;
 use ratatui::{
     Frame,
-    layout::{Constraint, Direction, Layout, Rect},
+    layout::{Constraint, Direction, Layout},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Clear, Paragraph},
 };
 use crate::ui::submodel::SubModel;
-use serde::{Deserialize, Serialize};
-use std::fs;
 use std::sync::Arc;
 use tokio::sync::{Mutex, mpsc};
 
+use crate::ui::academic::AcademicModel;
 use crate::ui::course_info::CourseInfoModel;
 use crate::ui::grades::GradesModel;
 use crate::ui::schedule::ScheduleModel;
-use crate::ui::settings::SettingsModel;
-
-#[derive(Serialize, Deserialize, Default)]
-pub struct LocalCache {
-    pub schedule: Vec<crate::api::models::Course>,
-    pub grades: Vec<crate::api::models::SemesterGrades>,
-    pub last_updated: String,
-}
-
-impl LocalCache {
-    pub fn load() -> Self {
-        if let Ok(data) = fs::read_to_string("cache.json") {
-            if let Ok(cache) = serde_json::from_str(&data) {
-                return cache;
-            }
-        }
-        Self {
-            schedule: Vec::new(),
-            grades: Vec::new(),
-            last_updated: "Never".to_string(),
-        }
-    }
-
-    pub fn save(&self) {
-        if let Ok(data) = serde_json::to_string_pretty(self) {
-            let _ = fs::write("cache.json", data);
-        }
-    }
-
-    pub fn clear(&mut self) {
-        self.schedule = Vec::new();
-        self.grades = Vec::new();
-        self.last_updated = "Never".to_string();
-        let _ = fs::remove_file("cache.json");
-    }
-}
 
 #[derive(PartialEq)]
 pub enum AppState {
     Schedule,
     Grades,
-    Settings,
+    Academic,
     CourseInfo(crate::api::models::Course),
-}
-
-pub enum Message {
-    LoginSuccess,
-    LoginFailed(String),
-    FetchScheduleSuccess(Vec<crate::api::models::Course>),
-    FetchGradesSuccess(Vec<crate::api::models::SemesterGrades>),
-    Error(String),
-    Log(String),
-    FetchComplete,
 }
 
 pub struct App {
@@ -88,10 +48,13 @@ pub struct App {
 
     pub is_fetching: bool,
     pub fetch_logs: Vec<String>,
+    pub show_debug_log: bool,
 
     pub cache: LocalCache,
     pub schedule_model: ScheduleModel,
     pub grades_model: GradesModel,
+    pub academic_model: AcademicModel,
+    pub course_info_scroll: usize,
 
     pub tx: mpsc::UnboundedSender<Message>,
     pub rx: mpsc::UnboundedReceiver<Message>,
@@ -116,9 +79,12 @@ impl App {
             login_error: None,
             is_fetching: false,
             fetch_logs: Vec::new(),
+            show_debug_log: false,
             cache,
             schedule_model,
             grades_model: GradesModel::default(),
+            academic_model: AcademicModel::default(),
+            course_info_scroll: 0,
             tx,
             rx,
             should_quit: false,
@@ -149,52 +115,29 @@ impl App {
         }
 
         if self.show_login_modal {
-            match key.code {
-                KeyCode::Enter => {
-                    if !self.focus_pass {
-                        self.focus_pass = true;
-                    } else {
-                        self.status_msg = "Logging in...".to_string();
-                        self.trigger_login();
-                    }
-                }
-                KeyCode::Backspace => {
-                    self.login_error = None;
-                    if self.focus_pass {
-                        if self.password.is_empty() {
-                            self.focus_pass = false;
-                        } else {
-                            self.password.pop();
-                        }
-                    } else {
-                        self.student_id.pop();
-                    }
-                }
-                KeyCode::Char(c) => {
-                    self.login_error = None;
-                    if self.focus_pass {
-                        self.password.push(c);
-                    } else {
-                        self.student_id.push(c);
-                    }
-                }
-                _ => {}
-            }
+            self.handle_login_key(key);
         } else {
             match key.code {
                 KeyCode::Tab => {
-                    if self.state == AppState::Schedule {
-                        self.state = AppState::Grades;
-                    } else if self.state == AppState::Grades {
-                        self.state = AppState::Settings;
-                    } else {
-                        self.state = AppState::Schedule;
-                    }
+                    self.state = match self.state {
+                        AppState::Schedule => AppState::Grades,
+                        AppState::Grades => AppState::Academic,
+                        AppState::Academic => AppState::Schedule,
+                        _ => AppState::Schedule,
+                    };
+                }
+                KeyCode::BackTab => {
+                    self.state = match self.state {
+                        AppState::Schedule => AppState::Academic,
+                        AppState::Academic => AppState::Grades,
+                        AppState::Grades => AppState::Schedule,
+                        _ => AppState::Schedule,
+                    };
                 }
                 KeyCode::Char('q') | KeyCode::Char('Q') => {
                     self.should_quit = true;
                 }
-                KeyCode::Char('d') | KeyCode::Char('D') if self.state == AppState::Settings => {
+                KeyCode::Char('d') | KeyCode::Char('D') => {
                     self.clear_local_data();
                 }
                 KeyCode::Char('r') | KeyCode::Char('u') | KeyCode::Char('R') | KeyCode::Char('U') => {
@@ -207,31 +150,71 @@ impl App {
                         }
                     }
                 }
-                KeyCode::Down
-                | KeyCode::Up
-                | KeyCode::Left
-                | KeyCode::Right
-                | KeyCode::Char('j' | 'J' | 'k' | 'K' | 'h' | 'H' | 'l' | 'L'
-                    | 's' | 'S' | 'w' | 'W' | 'a' | 'A' | 'd' | 'D') => {
-                    match self.state {
-                        AppState::Schedule => self.schedule_model.update(key, &self.cache),
-                        AppState::Grades => self.grades_model.update(key, &self.cache),
-                        _ => {}
-                    }
+                KeyCode::PageUp if matches!(self.state, AppState::CourseInfo(_)) => {
+                    self.course_info_scroll = self.course_info_scroll.saturating_sub(10);
+                }
+                KeyCode::PageDown if matches!(self.state, AppState::CourseInfo(_)) => {
+                    self.course_info_scroll = self.course_info_scroll.saturating_add(10);
+                }
+                KeyCode::Home if matches!(self.state, AppState::CourseInfo(_)) => {
+                    self.course_info_scroll = 0;
                 }
                 KeyCode::Enter => {
                     if self.state == AppState::Schedule {
                         if let Some(c) = self.schedule_model.get_selected_course(&self.cache) {
+                            if !c.id.is_empty() && !self.cache.syllabuses.contains_key(&c.id) {
+                                self.trigger_fetch_syllabus(&c.id);
+                            }
+                            self.course_info_scroll = 0;
+                            self.state = AppState::CourseInfo(c);
+                        }
+                    } else if self.state == AppState::Grades {
+                        if let Some(g) = self.grades_model.get_selected_grade(&self.cache) {
+                            let c = crate::api::models::Course {
+                                day: "".to_string(),
+                                period: "".to_string(),
+                                name: g.name.clone(),
+                                instructor: "".to_string(),
+                                location: "".to_string(),
+                                id: g.code.clone(),
+                                credit: g.credits.clone(),
+                                course_type: g.category_symbol.clone(),
+                            };
+                            if !g.code.is_empty() && !self.cache.syllabuses.contains_key(&g.code) {
+                                self.trigger_fetch_syllabus(&g.code);
+                            }
+                            self.course_info_scroll = 0;
                             self.state = AppState::CourseInfo(c);
                         }
                     }
                 }
+                KeyCode::Char('`') => {
+                    self.show_debug_log = !self.show_debug_log;
+                }
                 KeyCode::Esc => {
-                    if let AppState::CourseInfo(_) = self.state {
+                    if self.show_debug_log {
+                        self.show_debug_log = false;
+                    } else if let AppState::CourseInfo(_) = self.state {
+                        self.course_info_scroll = 0;
                         self.state = AppState::Schedule;
                     }
                 }
-                _ => {}
+                _ => {
+                    match self.state {
+                        AppState::Schedule => self.schedule_model.update(key, &self.cache),
+                        AppState::Grades => self.grades_model.update(key, &self.cache),
+                        AppState::Academic => self.academic_model.update(key, &self.cache),
+                        AppState::CourseInfo(_) => match key.code {
+                            KeyCode::Up | KeyCode::Char('k' | 'K' | 'w' | 'W') => {
+                                self.course_info_scroll = self.course_info_scroll.saturating_sub(1);
+                            }
+                            KeyCode::Down | KeyCode::Char('j' | 'J' | 's' | 'S') => {
+                                self.course_info_scroll = self.course_info_scroll.saturating_add(1);
+                            }
+                            _ => {}
+                        },
+                    }
+                }
             }
         }
     }
@@ -287,6 +270,14 @@ impl App {
                             self.cache.grades = data;
                             self.update_last_updated();
                         }
+                        Message::FetchStudentInfoSuccess(info) => {
+                            self.cache.student_info = Some(info);
+                            self.cache.save();
+                        }
+                        Message::FetchSyllabusSuccess(id, data) => {
+                            self.cache.syllabuses.insert(id, data);
+                            self.cache.save();
+                        }
                         Message::Error(err) => {
                             self.status_msg = format!("Error: {}", err);
                             self.fetch_logs.push(format!("Error: {}", err));
@@ -320,78 +311,7 @@ impl App {
         self.cache.save();
     }
 
-    fn trigger_login(&mut self) {
-        self.is_fetching = true;
-        self.login_error = None;
-        self.fetch_logs.clear();
-        let _ = self
-            .tx
-            .send(Message::Log("Initiating NTUT portal login...".to_string()));
-
-        let client = self.client.clone();
-        let student_id = self.student_id.clone();
-        let password = self.password.clone();
-        let tx = self.tx.clone();
-
-        tokio::spawn(async move {
-            let mut c = client.lock().await;
-            match c.login(&student_id, &password).await {
-                Ok(_) => {
-                    let _ = auth::keyring::save_credentials(&student_id, &password);
-                    let _ = tx.send(Message::Log("Login successful.".to_string()));
-                    let _ = tx.send(Message::LoginSuccess);
-                }
-                Err(e) => {
-                    let err_str = e.to_string();
-                    let _ = tx.send(Message::LoginFailed(err_str.clone()));
-                    let _ = tx.send(Message::Error(err_str));
-                }
-            }
-        });
-    }
-
-    fn trigger_fetch(&self) {
-        let client = self.client.clone();
-        let tx = self.tx.clone();
-
-        tokio::spawn(async move {
-            let _ = tx.send(Message::Log("Fetching schedule data...".to_string()));
-            let schedule_res = {
-                let c = client.lock().await;
-                c.fetch_schedule().await
-            };
-
-            match schedule_res {
-                Ok(data) => {
-                    let _ = tx.send(Message::Log("Schedule fetched successfully.".to_string()));
-                    let _ = tx.send(Message::FetchScheduleSuccess(data));
-                }
-                Err(e) => {
-                    let _ = tx.send(Message::Error(format!("Schedule error: {}", e)));
-                }
-            }
-
-            let _ = tx.send(Message::Log("Fetching grades data...".to_string()));
-            let grades_res = {
-                let c = client.lock().await;
-                c.fetch_grades().await
-            };
-
-            match grades_res {
-                Ok(data) => {
-                    let _ = tx.send(Message::Log("Grades fetched successfully.".to_string()));
-                    let _ = tx.send(Message::FetchGradesSuccess(data));
-                }
-                Err(e) => {
-                    let _ = tx.send(Message::Error(format!("Grades error: {}", e)));
-                }
-            }
-
-            let _ = tx.send(Message::FetchComplete);
-        });
-    }
-
-    fn draw(&mut self, f: &mut Frame) {
+    pub fn draw(&mut self, f: &mut Frame) {
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .margin(0)
@@ -414,12 +334,12 @@ impl App {
             .constraints([Constraint::Percentage(60), Constraint::Percentage(40)])
             .split(chunks[0]);
 
-        let (sched_style, grade_style, set_style) = match self.state {
+        let (sched_style, grade_style, acad_style) = match self.state {
             AppState::Schedule | AppState::CourseInfo(_) => {
                 (active_style, inactive_style, inactive_style)
             }
             AppState::Grades => (inactive_style, active_style, inactive_style),
-            AppState::Settings => (inactive_style, inactive_style, active_style),
+            AppState::Academic => (inactive_style, inactive_style, active_style),
         };
 
         let tabs = Line::from(vec![
@@ -428,7 +348,7 @@ impl App {
             Span::raw(" | "),
             Span::styled(" Grades ", grade_style),
             Span::raw(" | "),
-            Span::styled(" Settings ", set_style),
+            Span::styled(" Academic ", acad_style),
             Span::raw(" ]"),
         ]);
         f.render_widget(Paragraph::new(tabs), header_chunks[0]);
@@ -450,13 +370,14 @@ impl App {
                     self.schedule_model.draw(f, chunks[1], &self.cache);
                 }
                 AppState::CourseInfo(ref c) => {
-                    CourseInfoModel::draw(f, chunks[1], c);
+                    let syls = self.cache.syllabuses.get(&c.id);
+                    CourseInfoModel::draw(f, chunks[1], c, syls, self.course_info_scroll);
                 }
                 AppState::Grades => {
                     self.grades_model.draw(f, chunks[1], &self.cache);
                 }
-                AppState::Settings => {
-                    SettingsModel::draw(f, chunks[1]);
+                AppState::Academic => {
+                    self.academic_model.draw(f, chunks[1], &self.cache);
                 }
             }
         }
@@ -469,70 +390,60 @@ impl App {
         let status = Line::from(format!(" Status: {}", self.status_msg));
         f.render_widget(Paragraph::new(status).style(status_style), footer_chunks[0]);
 
-        let hints_text = if self.state == AppState::Settings {
-            "[Tab] Switch  [d] Delete Data  [q] Quit "
+        let hints_text = if self.show_debug_log {
+            "[`/Esc] Close Log "
+        } else if matches!(self.state, AppState::CourseInfo(_)) {
+            "[▲/▼/j/k] Scroll  [Esc] Back  [`] Log  [q] Quit "
         } else {
-            "[Tab] Switch  [u] Update  [q] Quit "
+            "[Tab] Switch  [Enter] Course Info  [u] Update  [d] Clear Data  [`] Log  [q] Quit "
         };
         let hints = Line::from(hints_text).alignment(ratatui::layout::Alignment::Right);
         f.render_widget(Paragraph::new(hints).style(status_style), footer_chunks[1]);
 
-        if self.show_login_modal {
-            let modal_height = if self.login_error.is_some() { 8 } else { 5 };
-            let area = centered_rect(50, modal_height, f.area());
+        // Debug log overlay
+        if self.show_debug_log {
+            let area = f.area();
             f.render_widget(Clear, area);
 
-            let id_prefix = if !self.focus_pass { "> " } else { "  " };
-            let pass_prefix = if self.focus_pass { "> " } else { "  " };
-
-            let id_display = format!("{:<15}", self.student_id);
-            let pass_hidden = "*".repeat(self.password.len());
-            let pass_display = format!("{:<15}", pass_hidden);
-
-            let mut text = vec![
-                Line::from(Span::styled(
-                    "NTUT LOGIN",
-                    Style::default().add_modifier(Modifier::BOLD),
-                )),
+            let log_title = Span::styled(
+                " Debug Log (fetch history) ",
+                Style::default().fg(Color::Black).bg(Color::Yellow).add_modifier(Modifier::BOLD),
+            );
+            let mut log_lines: Vec<Line> = vec![
+                Line::from(log_title),
                 Line::from(""),
-                Line::from(format!("{}ID: [{}]", id_prefix, id_display)),
-                Line::from(format!("{}PW: [{}]", pass_prefix, pass_display)),
             ];
-
-            if let Some(err) = &self.login_error {
-                text.push(Line::from(""));
-                text.push(Line::from(Span::styled(
-                    err.clone(),
-                    Style::default().fg(Color::Red),
+            for entry in &self.fetch_logs {
+                let style = if entry.starts_with("Error") {
+                    Style::default().fg(Color::Red)
+                } else {
+                    Style::default().fg(Color::White)
+                };
+                log_lines.push(Line::from(Span::styled(format!(" {}", entry), style)));
+            }
+            if self.fetch_logs.is_empty() {
+                log_lines.push(Line::from(Span::styled(
+                    " (no logs yet — press u to fetch data)",
+                    Style::default().fg(Color::Yellow),
                 )));
             }
+            log_lines.push(Line::from(""));
+            log_lines.push(Line::from(Span::styled(
+                " [` / Esc] Close",
+                Style::default().fg(Color::Cyan),
+            )));
 
             f.render_widget(
-                Paragraph::new(text)
-                    .alignment(ratatui::layout::Alignment::Center)
-                    .wrap(ratatui::widgets::Wrap { trim: true }),
+                Paragraph::new(log_lines)
+                    .style(Style::default().bg(Color::Black))
+                    .wrap(ratatui::widgets::Wrap { trim: false }),
                 area,
             );
+            return;
+        }
+
+        if self.show_login_modal {
+            self.draw_login_modal(f);
         }
     }
-}
-
-fn centered_rect(width: u16, height: u16, r: Rect) -> Rect {
-    let popup_layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(r.height.saturating_sub(height) / 2),
-            Constraint::Length(height),
-            Constraint::Min(0),
-        ])
-        .split(r);
-
-    Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Length(r.width.saturating_sub(width) / 2),
-            Constraint::Length(width),
-            Constraint::Min(0),
-        ])
-        .split(popup_layout[1])[1]
 }

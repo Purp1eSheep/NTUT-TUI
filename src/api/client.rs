@@ -3,6 +3,7 @@ use reqwest::{
     Client as ReqwestClient,
     header::{HeaderMap, HeaderValue, USER_AGENT},
 };
+use chrono::Datelike;
 use serde_json::Value;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -86,15 +87,55 @@ impl Client {
         Ok(())
     }
 
-    pub async fn fetch_schedule(&self) -> Result<Vec<crate::api::models::Course>> {
+    /// Fetches schedule (aa_030_oauth) then rank/GPA (aa_003_LB_oauth) in sequence.
+    pub async fn fetch_schedule(
+        &self,
+    ) -> Result<(
+        Vec<crate::api::models::Course>,
+        crate::api::models::StudentInfo,
+    )> {
+        // Step 1: Fetch schedule via aa_030_oauth session
         self.sso("aa_030_oauth").await?;
+        let schedule_url = "https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule";
+        let schedule_body = self
+            .http_client
+            .get(schedule_url)
+            .send()
+            .await?
+            .text()
+            .await?;
 
-        let target_url = "https://aps-course.ntut.edu.tw/oads/Main?func=ShowSchedule";
+        // Step 2: Fetch rank/GPA via aa_003_LB_oauth session (學業成績查詢專區)
+        self.sso("aa_003_LB_oauth").await?;
+        let rank_url = "https://aps-course.ntut.edu.tw/StuQuery/QryRank.jsp";
+        let gpa_url = "https://aps-course.ntut.edu.tw/StuQuery/QryGPA.jsp";
+        let stu_referer = "https://aps-course.ntut.edu.tw/StuQuery/StudentQuery.jsp";
 
-        let res = self.http_client.get(target_url).send().await?;
-        let body = res.text().await?;
+        let rank_body = self
+            .http_client
+            .get(rank_url)
+            .header("Referer", stu_referer)
+            .send()
+            .await?
+            .text()
+            .await?;
 
-        crate::api::parser::parse_schedule_html(&body)
+        let gpa_body = self
+            .http_client
+            .get(gpa_url)
+            .header("Referer", stu_referer)
+            .send()
+            .await?
+            .text()
+            .await?;
+
+        let mut courses = crate::api::parser::parse_schedule_html(&schedule_body)?;
+        let student_info = crate::api::parser::parse_student_info_html(&rank_body, &gpa_body)?;
+
+        // Enrich schedule courses with credits and courseType from Gnehs CDN
+        let _ = self.enrich_courses_from_gnehs(&mut courses).await;
+
+        Ok((courses, student_info))
     }
 
     pub async fn fetch_grades(&self) -> Result<Vec<crate::api::models::SemesterGrades>> {
@@ -122,11 +163,247 @@ impl Client {
             body = retry_res.text().await?;
         }
 
-
         if body.contains("應用系統已中斷連線") {
             return Err(anyhow!("查詢成績失敗：應用系統已中斷連線"));
         }
 
         crate::api::parser::parse_grades_html(&body)
+    }
+
+    /// Fetches course syllabus (大綱與評分標準) from Gnehs CDN for a given course ID / number.
+    /// Traverses semesters in descending order starting from the current semester.
+    pub async fn fetch_gnehs_syllabus(
+        &self,
+        course_id: &str,
+    ) -> Result<Vec<crate::api::models::CourseSyllabus>> {
+        let trimmed_id = course_id.trim();
+        if trimmed_id.is_empty() {
+            return Err(anyhow!("無效的課程編號"));
+        }
+
+        let candidate_sems = get_candidate_sems(5);
+
+        for (year, sem) in &candidate_sems {
+            let url = format!(
+                "https://gnehs.github.io/ntut-course-crawler-node/{}/{}/course/{}.json",
+                year, sem, trimmed_id
+            );
+            if let Ok(res) = self.http_client.get(&url).send().await {
+                if res.status().is_success() {
+                    if let Ok(syllabuses) =
+                        res.json::<Vec<crate::api::models::CourseSyllabus>>().await
+                    {
+                        if !syllabuses.is_empty() {
+                            return Ok(syllabuses);
+                        }
+                    }
+                }
+            }
+        }
+
+        Err(anyhow!("查無課程大綱資料 (ID: {})", trimmed_id))
+    }
+
+    /// Enriches parsed schedule courses with official credits and category (▲, ★, △)
+    /// by querying Gnehs CDN catalog.
+    pub async fn enrich_courses_from_gnehs(
+        &self,
+        courses: &mut [crate::api::models::Course],
+    ) -> Result<()> {
+        if courses.is_empty() {
+            return Ok(());
+        }
+
+        #[derive(serde::Deserialize)]
+        struct GnehsCourseItem {
+            #[serde(default)]
+            id: String,
+            #[serde(default)]
+            credit: String,
+            #[serde(default, rename = "courseType")]
+            course_type: String,
+        }
+
+        let candidate_sems = get_candidate_sems(5);
+
+        for (year, sem) in &candidate_sems {
+            let url = format!(
+                "https://gnehs.github.io/ntut-course-crawler-node/{}/{}/main.json",
+                year, sem
+            );
+            if let Ok(res) = self.http_client.get(&url).send().await {
+                if res.status().is_success() {
+                    if let Ok(items) = res.json::<Vec<GnehsCourseItem>>().await {
+                        let mut map = std::collections::HashMap::new();
+                        for item in items {
+                            if !item.id.is_empty() {
+                                map.insert(item.id, (item.credit, item.course_type));
+                            }
+                        }
+
+                        let mut matched_any = false;
+                        for c in courses.iter_mut() {
+                            if let Some((credit, c_type)) = map.get(&c.id) {
+                                if !credit.is_empty() {
+                                    c.credit = credit.clone();
+                                }
+                                if !c_type.is_empty() {
+                                    c.course_type = c_type.clone();
+                                }
+                                matched_any = true;
+                            } else if c.course_type.is_empty() {
+                                let (sym, _) = crate::api::parser::classify_course_category(
+                                    &c.name,
+                                    &c.id,
+                                    "",
+                                    "",
+                                );
+                                c.course_type = sym.to_string();
+                            }
+                        }
+
+                        if matched_any {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback default category
+        for c in courses.iter_mut() {
+            if c.course_type.is_empty() {
+                let (sym, _) = crate::api::parser::classify_course_category(&c.name, &c.id, "", "");
+                c.course_type = sym.to_string();
+            }
+        }
+
+        Ok(())
+    }
+}
+
+/// Converts a Western calendar year and month into the corresponding Taiwan ROC academic year and semester.
+///
+/// Taiwan university semesters:
+/// - Academic first semester ('1'): August to January (months 8..=12, and 1).
+///   For month 1, it belongs to the 1st semester of (year - 1911 - 1).
+/// - Academic second semester ('2'): February to July (months 2..=7), belonging to (year - 1911 - 1).
+pub fn date_to_semester(year: i32, month: u32) -> (String, String) {
+    let (roc_year, sem) = if (8..=12).contains(&month) {
+        (year - 1911, 1)
+    } else if month <= 1 {
+        (year - 1911 - 1, 1)
+    } else {
+        (year - 1911 - 1, 2)
+    };
+    (roc_year.to_string(), sem.to_string())
+}
+
+/// Generates `n` candidate semesters in descending order starting from the given Western year and month.
+pub fn candidate_sems_from_date(year: i32, month: u32, n: usize) -> Vec<(String, String)> {
+    if n == 0 {
+        return Vec::new();
+    }
+    let (cur_y_str, cur_s_str) = date_to_semester(year, month);
+    let mut roc_year: i32 = cur_y_str.parse().unwrap_or(year - 1911);
+    let mut sem: u32 = cur_s_str.parse().unwrap_or(1);
+    let mut candidates = Vec::with_capacity(n);
+    for _ in 0..n {
+        candidates.push((roc_year.to_string(), sem.to_string()));
+        if sem == 1 {
+            roc_year -= 1;
+            sem = 2;
+        } else {
+            sem = 1;
+        }
+    }
+    candidates
+}
+
+/// Dynamically calculates the current semester and previous semesters using `chrono::Local::now()`.
+pub fn get_candidate_sems(n: usize) -> Vec<(String, String)> {
+    let now = chrono::Local::now();
+    let year = now.year();
+    let month = now.month();
+    candidate_sems_from_date(year, month, n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_date_to_semester() {
+        assert_eq!(date_to_semester(2024, 9), ("113".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 3), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2026, 10), ("115".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 1), ("113".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 2), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2025, 7), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2025, 8), ("114".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 12), ("114".to_string(), "1".to_string()));
+    }
+
+    #[test]
+    fn test_candidate_sems_generation() {
+        // Oct 2026 -> 115/1, generating 5 semesters (matches previous hardcoded array)
+        let cands_2026 = candidate_sems_from_date(2026, 10, 5);
+        assert_eq!(
+            cands_2026,
+            vec![
+                ("115".to_string(), "1".to_string()),
+                ("114".to_string(), "2".to_string()),
+                ("114".to_string(), "1".to_string()),
+                ("113".to_string(), "2".to_string()),
+                ("113".to_string(), "1".to_string()),
+            ]
+        );
+
+        // March 2025 -> 113/2, generating 4 semesters
+        let cands_mar = candidate_sems_from_date(2025, 3, 4);
+        assert_eq!(
+            cands_mar,
+            vec![
+                ("113".to_string(), "2".to_string()),
+                ("113".to_string(), "1".to_string()),
+                ("112".to_string(), "2".to_string()),
+                ("112".to_string(), "1".to_string()),
+            ]
+        );
+
+        // Edge case: n = 0
+        assert_eq!(candidate_sems_from_date(2025, 3, 0), Vec::<(String, String)>::new());
+
+        // Edge case: n = 1
+        assert_eq!(
+            candidate_sems_from_date(2025, 1, 1),
+            vec![("113".to_string(), "1".to_string())]
+        );
+    }
+
+    #[test]
+    fn test_get_candidate_sems_live() {
+        let cands = get_candidate_sems(5);
+        assert_eq!(cands.len(), 5);
+
+        for (year_str, sem_str) in &cands {
+            let y: i32 = year_str.parse().expect("ROC year should be integer");
+            assert!(y > 100);
+            assert!(sem_str == "1" || sem_str == "2");
+        }
+
+        // Verify descending continuity
+        for pair in cands.windows(2) {
+            let (prev_y, prev_s): (i32, u32) = (pair[0].0.parse().unwrap(), pair[0].1.parse().unwrap());
+            let (next_y, next_s): (i32, u32) = (pair[1].0.parse().unwrap(), pair[1].1.parse().unwrap());
+
+            if prev_s == 2 {
+                assert_eq!(next_y, prev_y);
+                assert_eq!(next_s, 1);
+            } else {
+                assert_eq!(next_y, prev_y - 1);
+                assert_eq!(next_s, 2);
+            }
+        }
     }
 }

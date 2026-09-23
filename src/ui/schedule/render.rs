@@ -192,9 +192,25 @@ impl ScheduleModel {
             .iter()
             .any(|c| period_includes(&c.period, "N"));
 
+        let schedule_preview = crate::ui::grades::calculate_schedule_credits(&cache.schedule);
+        let title = if schedule_preview.total > 0.0 {
+            format!(
+                " Schedule [本學期修習 {} 門課 / {:.0} 學分: △校必 {:.0} | ◇通識 {:.0} | ▲專必 {:.0} | ★專選 {:.0} | ☆系外 {:.0}] ",
+                schedule_preview.courses_count,
+                schedule_preview.total,
+                schedule_preview.general_required,
+                schedule_preview.general_education,
+                schedule_preview.major_required,
+                schedule_preview.major_elective,
+                schedule_preview.outside_elective,
+            )
+        } else {
+            " Schedule ".to_string()
+        };
+
         let schedule_block = Block::default()
             .borders(Borders::TOP | Borders::BOTTOM)
-            .title(" Schedule ");
+            .title(title);
         let inner_area = schedule_block.inner(area);
 
         let content_chunks = Layout::default()

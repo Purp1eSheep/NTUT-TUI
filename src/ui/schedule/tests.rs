@@ -20,6 +20,9 @@ fn sample_course(day: &str, period: &str, name: &str) -> Course {
         name: name.to_string(),
         instructor: "教師".to_string(),
         location: "教室".to_string(),
+        id: "123456".to_string(),
+        credit: "3.0".to_string(),
+        course_type: "▲".to_string(),
     }
 }
 

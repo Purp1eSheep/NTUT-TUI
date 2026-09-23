@@ -1,5 +1,6 @@
 mod api;
 mod auth;
+mod db;
 mod ui;
 
 use anyhow::Result;
