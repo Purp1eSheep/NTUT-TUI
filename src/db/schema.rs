@@ -70,9 +70,28 @@ pub fn create_tables(conn: &Connection) -> Result<()> {
             snapshot_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
+        CREATE TABLE IF NOT EXISTS course_students (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course_id TEXT NOT NULL,
+            student_id TEXT NOT NULL,
+            student_name TEXT NOT NULL,
+            fetched_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+
         CREATE TABLE IF NOT EXISTS meta (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS calendar_events (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            all_day INTEGER NOT NULL,
+            place TEXT,
+            content TEXT,
+            creator_name TEXT
         );
         "#,
     )?;
@@ -86,9 +105,11 @@ pub fn drop_all_data(conn: &Connection) -> Result<()> {
         DELETE FROM course_schedules;
         DELETE FROM courses;
         DELETE FROM course_syllabuses;
+        DELETE FROM course_students;
         DELETE FROM grades;
         DELETE FROM student_ranks;
         DELETE FROM student_gpas;
+        DELETE FROM calendar_events;
         DELETE FROM meta;
         "#,
     )?;

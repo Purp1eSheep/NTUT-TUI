@@ -1,8 +1,10 @@
 pub mod cache;
 pub mod login;
 pub mod messages;
+pub mod render;
 
 pub use cache::LocalCache;
+pub use login::{LoginAction, LoginModel};
 pub use messages::Message;
 
 use crate::api::Client;
@@ -11,28 +13,25 @@ use anyhow::Result;
 use chrono::Local;
 use crossterm::event::{Event, EventStream, KeyCode, KeyEvent, KeyEventKind};
 use futures::StreamExt;
-use ratatui::{
-    Frame,
-    layout::{Constraint, Direction, Layout},
-    style::{Color, Modifier, Style},
-    text::{Line, Span},
-    widgets::{Clear, Paragraph},
-};
 use crate::ui::submodel::SubModel;
 use std::sync::Arc;
 use tokio::sync::{Mutex, mpsc};
 
 use crate::ui::academic::AcademicModel;
+use crate::ui::calendar::CalendarModel;
 use crate::ui::course_info::CourseInfoModel;
 use crate::ui::grades::GradesModel;
 use crate::ui::schedule::ScheduleModel;
+use crate::ui::settings::{Language, SettingsAction, SettingsModel};
 
 #[derive(PartialEq)]
 pub enum AppState {
     Schedule,
     Grades,
     Academic,
-    CourseInfo(crate::api::models::Course),
+    Calendar,
+    Settings,
+    CourseInfo,
 }
 
 pub struct App {
@@ -40,21 +39,18 @@ pub struct App {
     pub state: AppState,
     pub status_msg: String,
 
-    pub student_id: String,
-    pub password: String,
-    pub focus_pass: bool,
-    pub show_login_modal: bool,
-    pub login_error: Option<String>,
+    pub login_model: LoginModel,
 
     pub is_fetching: bool,
     pub fetch_logs: Vec<String>,
-    pub show_debug_log: bool,
 
     pub cache: LocalCache,
     pub schedule_model: ScheduleModel,
     pub grades_model: GradesModel,
     pub academic_model: AcademicModel,
-    pub course_info_scroll: usize,
+    pub calendar_model: CalendarModel,
+    pub settings_model: SettingsModel,
+    pub course_info_model: CourseInfoModel,
 
     pub tx: mpsc::UnboundedSender<Message>,
     pub rx: mpsc::UnboundedReceiver<Message>,
@@ -67,35 +63,33 @@ impl App {
         let client = Client::new()?;
         let cache = LocalCache::load();
         let schedule_model = ScheduleModel::new(&cache);
+        let calendar_model = CalendarModel::new(cache.calendar_events.clone());
+        let settings_model = SettingsModel::new(cache.language);
 
-        let mut app = App {
+        let mut login_model = LoginModel::new();
+        if let Ok((id, pass)) = auth::keyring::get_credentials()
+            && !id.is_empty() {
+                login_model.set_credentials(id, pass);
+            }
+
+        let app = App {
             client: Arc::new(Mutex::new(client)),
             state: AppState::Schedule,
             status_msg: "Ready".to_string(),
-            student_id: String::new(),
-            password: String::new(),
-            focus_pass: false,
-            show_login_modal: false,
-            login_error: None,
+            login_model,
             is_fetching: false,
             fetch_logs: Vec::new(),
-            show_debug_log: false,
             cache,
             schedule_model,
             grades_model: GradesModel::default(),
             academic_model: AcademicModel::default(),
-            course_info_scroll: 0,
+            calendar_model,
+            settings_model,
+            course_info_model: CourseInfoModel::default(),
             tx,
             rx,
             should_quit: false,
         };
-
-        if let Ok((id, pass)) = auth::keyring::get_credentials() {
-            if !id.is_empty() {
-                app.student_id = id;
-                app.password = pass;
-            }
-        }
 
         Ok(app)
     }
@@ -114,25 +108,56 @@ impl App {
             return;
         }
 
-        if self.show_login_modal {
-            self.handle_login_key(key);
-        } else {
-            match key.code {
+        if self.login_model.is_open {
+            match self.login_model.handle_key(key) {
+                LoginAction::Submit { .. } => {
+                    self.status_msg = "Logging in...".to_string();
+                    self.trigger_login();
+                }
+                LoginAction::Close | LoginAction::None => {}
+            }
+            return;
+        }
+
+        match key.code {
                 KeyCode::Tab => {
-                    self.state = match self.state {
-                        AppState::Schedule => AppState::Grades,
-                        AppState::Grades => AppState::Academic,
-                        AppState::Academic => AppState::Schedule,
-                        _ => AppState::Schedule,
-                    };
+                    if self.state == AppState::CourseInfo {
+                        self.course_info_model.update(key, &self.cache);
+                    } else {
+                        self.state = match self.state {
+                            AppState::Schedule => AppState::Grades,
+                            AppState::Grades => AppState::Academic,
+                            AppState::Academic => AppState::Calendar,
+                            AppState::Calendar => AppState::Settings,
+                            AppState::Settings => AppState::Schedule,
+                            _ => AppState::Schedule,
+                        };
+                    }
                 }
                 KeyCode::BackTab => {
-                    self.state = match self.state {
-                        AppState::Schedule => AppState::Academic,
-                        AppState::Academic => AppState::Grades,
-                        AppState::Grades => AppState::Schedule,
-                        _ => AppState::Schedule,
-                    };
+                    if self.state == AppState::CourseInfo {
+                        self.course_info_model.update(key, &self.cache);
+                    } else {
+                        self.state = match self.state {
+                            AppState::Schedule => AppState::Settings,
+                            AppState::Settings => AppState::Calendar,
+                            AppState::Calendar => AppState::Academic,
+                            AppState::Academic => AppState::Grades,
+                            AppState::Grades => AppState::Schedule,
+                            _ => AppState::Schedule,
+                        };
+                    }
+                }
+                KeyCode::Char('e' | 'E') if self.state == AppState::Schedule => {
+                    let sem_label = self.schedule_model.selected_semester().unwrap_or("current");
+                    match crate::ui::schedule::export::save_export_files(&self.cache.schedule, sem_label, std::path::Path::new(".")) {
+                        Ok((ics_path, txt_path)) => {
+                            self.status_msg = format!("課表已匯出: {} 及 {}", ics_path.display(), txt_path.display());
+                        }
+                        Err(e) => {
+                            self.status_msg = format!("匯出失敗: {}", e);
+                        }
+                    }
                 }
                 KeyCode::Char('q') | KeyCode::Char('Q') => {
                     self.should_quit = true;
@@ -142,34 +167,30 @@ impl App {
                 }
                 KeyCode::Char('r') | KeyCode::Char('u') | KeyCode::Char('R') | KeyCode::Char('U') => {
                     if !self.is_fetching {
-                        if self.student_id.is_empty() || self.password.is_empty() {
-                            self.show_login_modal = true;
+                        if self.login_model.student_id.is_empty() || self.login_model.password.is_empty() {
+                            self.login_model.open();
                         } else {
-                            self.status_msg = "Updating...".to_string();
+                            self.status_msg = "更新中...".to_string();
                             self.trigger_login();
                         }
                     }
                 }
-                KeyCode::PageUp if matches!(self.state, AppState::CourseInfo(_)) => {
-                    self.course_info_scroll = self.course_info_scroll.saturating_sub(10);
-                }
-                KeyCode::PageDown if matches!(self.state, AppState::CourseInfo(_)) => {
-                    self.course_info_scroll = self.course_info_scroll.saturating_add(10);
-                }
-                KeyCode::Home if matches!(self.state, AppState::CourseInfo(_)) => {
-                    self.course_info_scroll = 0;
-                }
                 KeyCode::Enter => {
                     if self.state == AppState::Schedule {
                         if let Some(c) = self.schedule_model.get_selected_course(&self.cache) {
-                            if !c.id.is_empty() && !self.cache.syllabuses.contains_key(&c.id) {
-                                self.trigger_fetch_syllabus(&c.id);
+                            if !c.id.is_empty() {
+                                if !self.cache.syllabuses.contains_key(&c.id) {
+                                    self.trigger_fetch_syllabus(&c.id);
+                                }
+                                if !self.cache.course_students.contains_key(&c.id) {
+                                    self.trigger_fetch_students(&c.id);
+                                }
                             }
-                            self.course_info_scroll = 0;
-                            self.state = AppState::CourseInfo(c);
+                            self.course_info_model = CourseInfoModel::new(c);
+                            self.state = AppState::CourseInfo;
                         }
-                    } else if self.state == AppState::Grades {
-                        if let Some(g) = self.grades_model.get_selected_grade(&self.cache) {
+                    } else if self.state == AppState::Grades
+                        && let Some(g) = self.grades_model.get_selected_grade(&self.cache) {
                             let c = crate::api::models::Course {
                                 day: "".to_string(),
                                 period: "".to_string(),
@@ -180,43 +201,49 @@ impl App {
                                 credit: g.credits.clone(),
                                 course_type: g.category_symbol.clone(),
                             };
-                            if !g.code.is_empty() && !self.cache.syllabuses.contains_key(&g.code) {
-                                self.trigger_fetch_syllabus(&g.code);
+                            if !g.code.is_empty() {
+                                if !self.cache.syllabuses.contains_key(&g.code) {
+                                    self.trigger_fetch_syllabus(&g.code);
+                                }
+                                if !self.cache.course_students.contains_key(&g.code) {
+                                    self.trigger_fetch_students(&g.code);
+                                }
                             }
-                            self.course_info_scroll = 0;
-                            self.state = AppState::CourseInfo(c);
+                            self.course_info_model = CourseInfoModel::new(c);
+                            self.state = AppState::CourseInfo;
+                        } else if self.state == AppState::Settings {
+                            let action = self.settings_model.update(key);
+                            self.handle_settings_action(action);
                         }
-                    }
-                }
-                KeyCode::Char('`') => {
-                    self.show_debug_log = !self.show_debug_log;
                 }
                 KeyCode::Esc => {
-                    if self.show_debug_log {
-                        self.show_debug_log = false;
-                    } else if let AppState::CourseInfo(_) = self.state {
-                        self.course_info_scroll = 0;
+                    if self.state == AppState::CourseInfo {
                         self.state = AppState::Schedule;
                     }
                 }
                 _ => {
                     match self.state {
-                        AppState::Schedule => self.schedule_model.update(key, &self.cache),
+                        AppState::Schedule => {
+                            let old_sem = self.schedule_model.selected_semester().map(|s| s.to_string());
+                            self.schedule_model.update(key, &self.cache);
+                            let new_sem = self.schedule_model.selected_semester().map(|s| s.to_string());
+                            if old_sem != new_sem
+                                && let Some(ref sem) = new_sem
+                            {
+                                self.switch_to_semester(sem);
+                            }
+                        }
                         AppState::Grades => self.grades_model.update(key, &self.cache),
                         AppState::Academic => self.academic_model.update(key, &self.cache),
-                        AppState::CourseInfo(_) => match key.code {
-                            KeyCode::Up | KeyCode::Char('k' | 'K' | 'w' | 'W') => {
-                                self.course_info_scroll = self.course_info_scroll.saturating_sub(1);
-                            }
-                            KeyCode::Down | KeyCode::Char('j' | 'J' | 's' | 'S') => {
-                                self.course_info_scroll = self.course_info_scroll.saturating_add(1);
-                            }
-                            _ => {}
-                        },
+                        AppState::Calendar => self.calendar_model.update(key),
+                        AppState::Settings => {
+                            let action = self.settings_model.update(key);
+                            self.handle_settings_action(action);
+                        }
+                        AppState::CourseInfo => self.course_info_model.update(key, &self.cache),
                     }
                 }
             }
-        }
     }
 
     pub async fn run(
@@ -226,11 +253,11 @@ impl App {
         let mut reader = EventStream::new();
 
         if self.cache.last_updated == "Never" {
-            if self.student_id.is_empty() || self.password.is_empty() {
-                self.show_login_modal = true;
-                self.status_msg = "Please login to fetch initial data.".to_string();
+            if self.login_model.student_id.is_empty() || self.login_model.password.is_empty() {
+                self.login_model.open();
+                self.status_msg = "請先登入以取得初始資料".to_string();
             } else {
-                self.status_msg = "Auto updating...".to_string();
+                self.status_msg = "自動更新中...".to_string();
                 self.trigger_login();
             }
         }
@@ -251,35 +278,64 @@ impl App {
                 Some(msg) = self.rx.recv() => {
                     match msg {
                         Message::LoginSuccess => {
-                            self.show_login_modal = false;
-                            self.status_msg = "Updating data...".to_string();
+                            self.login_model.close();
+                            self.status_msg = "資料同步中...".to_string();
                             self.trigger_fetch();
                         }
                         Message::LoginFailed(err_str) => {
                             self.is_fetching = false;
-                            self.login_error = Some(err_str);
-                            self.status_msg = "Login failed.".to_string();
+                            self.login_model.error = Some(err_str);
+                            self.status_msg = "登入失敗".to_string();
                         }
                         Message::FetchScheduleSuccess(data) => {
                             self.cache.schedule = data;
                             self.schedule_model.select_current_or_upcoming(&self.cache);
                             self.schedule_model.cursor_initialized = true;
+                            self.cache.save_current_schedule();
                             self.update_last_updated();
+                        }
+                        Message::FetchSemesterListSuccess(sems) => {
+                            let sem_strings: Vec<String> = sems.iter().map(|s| s.to_key()).collect();
+                            if !sem_strings.is_empty() {
+                                self.cache.available_semesters = sem_strings.clone();
+                                self.schedule_model.set_semesters(sem_strings);
+                                self.cache.save_json();
+                            }
+                        }
+                        Message::FetchPastScheduleSuccess(sem, courses) => {
+                            self.cache.past_schedules.insert(sem.clone(), courses.clone());
+                            self.cache.save_past_schedule(&sem);
+                            if self.schedule_model.selected_semester() == Some(&sem) {
+                                self.cache.schedule = courses;
+                                self.schedule_model.select_current_or_upcoming(&self.cache);
+                                self.schedule_model.cursor_initialized = true;
+                            }
+                            self.status_msg = format!("{} 學期課表下載完成", sem);
+                        }
+                        Message::FetchCalendarSuccess(events) => {
+                            self.cache.calendar_events = events.clone();
+                            self.calendar_model.set_events(events);
+                            self.cache.save_calendar();
                         }
                         Message::FetchGradesSuccess(data) => {
                             self.cache.grades = data;
+                            self.cache.save_grades();
                             self.update_last_updated();
                         }
                         Message::FetchStudentInfoSuccess(info) => {
                             self.cache.student_info = Some(info);
-                            self.cache.save();
+                            self.cache.save_student_info();
                         }
                         Message::FetchSyllabusSuccess(id, data) => {
-                            self.cache.syllabuses.insert(id, data);
-                            self.cache.save();
+                            self.cache.syllabuses.insert(id.clone(), data);
+                            self.cache.save_syllabus(&id);
+                        }
+                        Message::FetchStudentsSuccess(id, data) => {
+                            self.cache.course_students.insert(id.clone(), data);
+                            self.cache.save_students(&id);
                         }
                         Message::Error(err) => {
-                            self.status_msg = format!("Error: {}", err);
+                            self.status_msg = format!("錯誤: {}", err);
                             self.fetch_logs.push(format!("Error: {}", err));
                         }
                         Message::Log(log) => {
@@ -287,7 +343,7 @@ impl App {
                         }
                         Message::FetchComplete => {
                             self.is_fetching = false;
-                            self.status_msg = "Update complete.".to_string();
+                            self.status_msg = "更新完成".to_string();
                         }
                     }
                 }
@@ -295,155 +351,51 @@ impl App {
         }
     }
 
+    fn handle_settings_action(&mut self, action: SettingsAction) {
+        match action {
+            SettingsAction::LanguageChanged(lang) => {
+                self.cache.language = lang;
+                self.cache.save_meta();
+                self.status_msg = match lang {
+                    Language::ZhTw => "語言已切換為: 繁體中文".to_string(),
+                    Language::EnUs => "Language switched to: English".to_string(),
+                };
+            }
+            SettingsAction::ClearData => {
+                self.clear_local_data();
+            }
+            SettingsAction::None => {}
+        }
+    }
+
     fn clear_local_data(&mut self) {
         self.cache.clear();
-        self.student_id.clear();
-        self.password.clear();
+        self.login_model = LoginModel::new();
         let _ = auth::keyring::clear_credentials();
         self.schedule_model.cursor = (0, 0);
         self.schedule_model.cursor_initialized = false;
-        self.status_msg = "Local data cleared.".to_string();
+        self.settings_model.language = self.cache.language;
+        self.status_msg = match self.cache.language {
+            Language::ZhTw => "已清除本機資料".to_string(),
+            Language::EnUs => "Cleared local data".to_string(),
+        };
     }
 
     fn update_last_updated(&mut self) {
         let now = Local::now();
         self.cache.last_updated = now.format("%Y-%m-%d %H:%M").to_string();
-        self.cache.save();
+        self.cache.save_meta();
     }
 
-    pub fn draw(&mut self, f: &mut Frame) {
-        let chunks = Layout::default()
-            .direction(Direction::Vertical)
-            .margin(0)
-            .constraints([
-                Constraint::Length(1),
-                Constraint::Min(0),
-                Constraint::Length(1),
-            ])
-            .split(f.area());
-
-        let active_style = Style::default()
-            .fg(Color::Black)
-            .bg(Color::White)
-            .add_modifier(Modifier::BOLD);
-        let inactive_style = Style::default();
-        let status_style = Style::default().fg(Color::Cyan);
-
-        let header_chunks = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(60), Constraint::Percentage(40)])
-            .split(chunks[0]);
-
-        let (sched_style, grade_style, acad_style) = match self.state {
-            AppState::Schedule | AppState::CourseInfo(_) => {
-                (active_style, inactive_style, inactive_style)
-            }
-            AppState::Grades => (inactive_style, active_style, inactive_style),
-            AppState::Academic => (inactive_style, inactive_style, active_style),
-        };
-
-        let tabs = Line::from(vec![
-            Span::raw("[ "),
-            Span::styled(" Schedule ", sched_style),
-            Span::raw(" | "),
-            Span::styled(" Grades ", grade_style),
-            Span::raw(" | "),
-            Span::styled(" Academic ", acad_style),
-            Span::raw(" ]"),
-        ]);
-        f.render_widget(Paragraph::new(tabs), header_chunks[0]);
-
-        let last_updated_text = format!("Last updated: {} ", self.cache.last_updated);
-        let last_updated =
-            Line::from(last_updated_text).alignment(ratatui::layout::Alignment::Right);
-        f.render_widget(
-            Paragraph::new(last_updated).style(status_style),
-            header_chunks[1],
-        );
-
-        if self.is_fetching {
-            let body_content = format!(" Fetching Data...\n\n{}", self.fetch_logs.join("\n "));
-            f.render_widget(Paragraph::new(body_content), chunks[1]);
+    pub fn switch_to_semester(&mut self, sem: &str) {
+        if let Some(courses) = self.cache.past_schedules.get(sem) {
+            self.cache.schedule = courses.clone();
+            self.schedule_model.select_current_or_upcoming(&self.cache);
+            self.schedule_model.cursor_initialized = true;
+            self.status_msg = format!("已切換至 {} 學期課表 (快取)", sem);
         } else {
-            match self.state {
-                AppState::Schedule => {
-                    self.schedule_model.draw(f, chunks[1], &self.cache);
-                }
-                AppState::CourseInfo(ref c) => {
-                    let syls = self.cache.syllabuses.get(&c.id);
-                    CourseInfoModel::draw(f, chunks[1], c, syls, self.course_info_scroll);
-                }
-                AppState::Grades => {
-                    self.grades_model.draw(f, chunks[1], &self.cache);
-                }
-                AppState::Academic => {
-                    self.academic_model.draw(f, chunks[1], &self.cache);
-                }
-            }
-        }
-
-        let footer_chunks = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
-            .split(chunks[2]);
-
-        let status = Line::from(format!(" Status: {}", self.status_msg));
-        f.render_widget(Paragraph::new(status).style(status_style), footer_chunks[0]);
-
-        let hints_text = if self.show_debug_log {
-            "[`/Esc] Close Log "
-        } else if matches!(self.state, AppState::CourseInfo(_)) {
-            "[▲/▼/j/k] Scroll  [Esc] Back  [`] Log  [q] Quit "
-        } else {
-            "[Tab] Switch  [Enter] Course Info  [u] Update  [d] Clear Data  [`] Log  [q] Quit "
-        };
-        let hints = Line::from(hints_text).alignment(ratatui::layout::Alignment::Right);
-        f.render_widget(Paragraph::new(hints).style(status_style), footer_chunks[1]);
-
-        // Debug log overlay
-        if self.show_debug_log {
-            let area = f.area();
-            f.render_widget(Clear, area);
-
-            let log_title = Span::styled(
-                " Debug Log (fetch history) ",
-                Style::default().fg(Color::Black).bg(Color::Yellow).add_modifier(Modifier::BOLD),
-            );
-            let mut log_lines: Vec<Line> = vec![
-                Line::from(log_title),
-                Line::from(""),
-            ];
-            for entry in &self.fetch_logs {
-                let style = if entry.starts_with("Error") {
-                    Style::default().fg(Color::Red)
-                } else {
-                    Style::default().fg(Color::White)
-                };
-                log_lines.push(Line::from(Span::styled(format!(" {}", entry), style)));
-            }
-            if self.fetch_logs.is_empty() {
-                log_lines.push(Line::from(Span::styled(
-                    " (no logs yet — press u to fetch data)",
-                    Style::default().fg(Color::Yellow),
-                )));
-            }
-            log_lines.push(Line::from(""));
-            log_lines.push(Line::from(Span::styled(
-                " [` / Esc] Close",
-                Style::default().fg(Color::Cyan),
-            )));
-
-            f.render_widget(
-                Paragraph::new(log_lines)
-                    .style(Style::default().bg(Color::Black))
-                    .wrap(ratatui::widgets::Wrap { trim: false }),
-                area,
-            );
-            return;
-        }
-
-        if self.show_login_modal {
-            self.draw_login_modal(f);
+            self.status_msg = format!("正在下載 {} 學期課表...", sem);
+            self.trigger_fetch_past_schedule(sem);
         }
     }
 }

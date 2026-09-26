@@ -1,6 +1,8 @@
 use super::GradesModel;
 use super::summary::{calculate_overall_summary, calculate_semester_summary};
 use crate::ui::app::LocalCache;
+use crate::ui::bold;
+use crate::ui::settings::Language;
 use ratatui::{
     Frame,
     layout::{Alignment, Constraint, Direction, Layout, Rect},
@@ -8,11 +10,6 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table},
 };
-
-#[inline]
-pub(crate) fn bold(fg: Color) -> Style {
-    Style::default().fg(fg).add_modifier(Modifier::BOLD)
-}
 
 pub(crate) fn grade_display(score: &str) -> (String, Color, String) {
     if score.is_empty() {
@@ -32,23 +29,25 @@ pub(crate) fn grade_display(score: &str) -> (String, Color, String) {
 
 impl GradesModel {
     pub fn draw_grades(&mut self, f: &mut Frame, area: Rect, cache: &LocalCache) {
+        let title = match cache.language {
+            Language::ZhTw => " 成績 ",
+            Language::EnUs => " Grades ",
+        };
         let block = Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
             .border_style(Style::default().fg(Color::Cyan))
-            .title(Span::styled(
-                " Academic Grades [△校必 ◇通識 ▲專必 ★專選 ☆系外] ",
-                bold(Color::Yellow),
-            ));
+            .title(Span::styled(title, bold(Color::Yellow)));
 
         let inner_area = block.inner(area);
         f.render_widget(block, area);
 
         if cache.grades.is_empty() {
-            let msg = if cache.last_updated == "Never" {
-                "No data cached. Press 'u' to fetch your academic grades."
-            } else {
-                "No academic grades data found."
+            let msg = match (cache.last_updated == "Never", cache.language) {
+                (true, Language::ZhTw) => "無快取資料，按 'u' 下載",
+                (true, Language::EnUs) => "No cached data. Press 'u' to fetch.",
+                (false, Language::ZhTw) => "查無成績資料",
+                (false, Language::EnUs) => "No academic grades data found.",
             };
             let empty_para = Paragraph::new(msg)
                 .style(Style::default().fg(Color::White))
@@ -82,13 +81,13 @@ impl GradesModel {
         let (total_sems, total_credits, passed_credits) = calculate_overall_summary(&cache.grades);
         let summary_spans = vec![
             Span::raw(" "),
-            Span::styled("總學期數: ", Style::default().fg(Color::White)),
+            Span::styled("總學期: ", Style::default().fg(Color::White)),
             Span::styled(format!("{}  ", total_sems), bold(Color::Cyan)),
             Span::styled("│  ", Style::default().fg(Color::White)),
-            Span::styled("總修學分: ", Style::default().fg(Color::White)),
+            Span::styled("總修: ", Style::default().fg(Color::White)),
             Span::styled(format!("{:.1}  ", total_credits), bold(Color::Yellow)),
             Span::styled("│  ", Style::default().fg(Color::White)),
-            Span::styled("已通過學分: ", Style::default().fg(Color::White)),
+            Span::styled("及格: ", Style::default().fg(Color::White)),
             Span::styled(format!("{:.1}  ", passed_credits), bold(Color::Green)),
             Span::styled("│  ", Style::default().fg(Color::White)),
             Span::styled("通過率: ", Style::default().fg(Color::White)),
@@ -113,13 +112,10 @@ impl GradesModel {
 
         // 2. Body Table
         let body_area = main_chunks[1];
-        let header = Row::new(vec![
-            "   課程名稱 (Course Name)",
-            "修別 (Type)",
-            "學分 (Credits)",
-            "成績 (Score)",
-            "狀態 (Status)",
-        ])
+        let header = match cache.language {
+            Language::ZhTw => Row::new(vec!["   課程", "修別", "成績", "狀態"]),
+            Language::EnUs => Row::new(vec!["   Course", "Type", "Score", "Status"]),
+        }
         .style(bold(Color::Cyan))
         .bottom_margin(1);
 
@@ -130,20 +126,19 @@ impl GradesModel {
         for sg in &cache.grades {
             let sem_summary = calculate_semester_summary(&sg.grades);
             let avg_str = if let Some(avg) = sem_summary.weighted_avg {
-                format!("  加權平均: {:.1}", avg)
+                format!(" │ 均分 {:.1}", avg)
             } else {
                 String::new()
             };
 
             let header_text = format!(
-                "◆ {} [修習: {:.1} / 及格: {:.1}{}]",
+                "◆ {} [{:.1} 學分 │ 及格 {:.1}{}]",
                 sg.semester, sem_summary.total_credits, sem_summary.passed_credits, avg_str
             );
 
             rows.push(
                 Row::new(vec![
                     Cell::from(header_text).style(bold(Color::Yellow)),
-                    Cell::from(""),
                     Cell::from(""),
                     Cell::from(""),
                     Cell::from(""),
@@ -169,9 +164,11 @@ impl GradesModel {
 
                 let (type_text, type_color) = if !g.category_symbol.is_empty() {
                     let color = match g.category_symbol.as_str() {
-                        "▲" => Color::Cyan,    // 專業必修
-                        "★" => Color::Green,   // 專業選修
-                        "△" => Color::Magenta, // 校訂必修 (含通識、基礎共同)
+                        "▲" => Color::Cyan,      // 專業必修
+                        "★" => Color::Green,     // 專業選修
+                        "△" => Color::Magenta,   // 校訂必修 (含通識、基礎共同)
+                        "◇" => Color::LightBlue, // 博雅通識
+                        "☆" => Color::Yellow,    // 系外選修
                         _ => Color::White,
                     };
                     (format!("{} {}", g.category_symbol, g.required_elective), color)
@@ -183,6 +180,22 @@ impl GradesModel {
                         _ => Color::White,
                     };
                     (format!(" {}", g.required_elective), color)
+                };
+
+                let type_credit_spans = match (type_text.trim().is_empty(), g.credits.trim().is_empty()) {
+                    (false, false) => vec![
+                        Span::styled(format!(" {}", type_text.trim()), bold(type_color)),
+                        Span::styled(format!(" ({})", g.credits.trim()), Style::default().fg(Color::White)),
+                    ],
+                    (false, true) => vec![
+                        Span::styled(format!(" {}", type_text.trim()), bold(type_color)),
+                    ],
+                    (true, false) => vec![
+                        Span::styled(format!(" ({})", g.credits.trim()), Style::default().fg(Color::White)),
+                    ],
+                    (true, true) => vec![
+                        Span::styled(" --", Style::default().fg(Color::White)),
+                    ],
                 };
 
                 let (score_text, score_color, status_text) = grade_display(&g.score);
@@ -199,8 +212,7 @@ impl GradesModel {
                             .fg(name_color)
                             .add_modifier(name_modifier),
                     ),
-                    Cell::from(type_text).style(bold(type_color)),
-                    Cell::from(format!(" {}", g.credits)).style(Style::default().fg(Color::White)),
+                    Cell::from(Line::from(type_credit_spans)),
                     Cell::from(format!(" {}", score_text)).style(bold(score_color)),
                     Cell::from(format!(" {}", status_text)).style(bold(score_color)),
                 ])
@@ -211,7 +223,7 @@ impl GradesModel {
             }
 
             // Semester divider spacer row
-            rows.push(Row::new([""; 5]));
+            rows.push(Row::new([""; 4]));
         }
 
         // Available height for table data rows (area height minus header and bottom margin: 2 lines)
@@ -219,9 +231,8 @@ impl GradesModel {
         self.update_scroll(visible_lines, &item_row_indices);
 
         let widths = [
-            Constraint::Percentage(45),
-            Constraint::Percentage(12),
-            Constraint::Percentage(13),
+            Constraint::Percentage(42),
+            Constraint::Percentage(28),
             Constraint::Percentage(15),
             Constraint::Percentage(15),
         ];

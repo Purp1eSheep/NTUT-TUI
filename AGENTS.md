@@ -16,4 +16,6 @@
 - **Modifying the UI or rendering data**: `.agents/docs/ui-rules.md`
 - **Fetching a new NTUT portal endpoint**: `.agents/skills/scrape-endpoint/SKILL.md`
 - **Reading long web pages or tables**: `.agents/skills/read-long-web/SKILL.md`
+- **Orchestrating staged parallel tasks**: `.agents/skills/staged-parallel-dispatch/SKILL.md`
+- **Navigating features and pages**: `.agents/docs/codebase-navigation.md`
 

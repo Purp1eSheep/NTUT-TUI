@@ -3,14 +3,10 @@ pub mod summary;
 #[cfg(test)]
 mod tests;
 
-#[allow(unused_imports)]
 pub use summary::{
-    calculate_categorized_credits, calculate_categorized_credits_with_dept,
-    calculate_overall_categorized_credits, calculate_overall_summary,
-    calculate_schedule_credits, calculate_schedule_credits_with_dept,
-    calculate_semester_summary, detect_department_code_from_grades,
-    detect_department_code_from_semesters, is_passed, CategorizedCredits,
-    SemesterPreviewCredits, SemesterSummary,
+    calculate_categorized_credits, calculate_overall_categorized_credits,
+    calculate_overall_summary, calculate_schedule_credits, calculate_semester_summary,
+    CategorizedCredits,
 };
 
 use crate::api::models::Grade;

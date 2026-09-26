@@ -1,4 +1,5 @@
 use anyhow::{Result, anyhow};
+use crate::api::models::{CalendarEvent, Course, RawCalendarEvent, Semester};
 use reqwest::{
     Client as ReqwestClient,
     header::{HeaderMap, HeaderValue, USER_AGENT},
@@ -138,6 +139,80 @@ impl Client {
         Ok((courses, student_info))
     }
 
+    /// Fetches the list of past and available semesters from Select.jsp (aa_0010-oauth).
+    #[allow(dead_code)]
+    pub async fn fetch_semester_list(&self) -> Result<Vec<Semester>> {
+        self.sso("aa_0010-oauth").await?;
+        let url = "https://aps.ntut.edu.tw/course/tw/Select.jsp";
+        let res = self
+            .http_client
+            .get(url)
+            .header("Referer", "https://aps.ntut.edu.tw/course/")
+            .send()
+            .await?;
+        let mut body = res.text().await?;
+
+        if body.contains("尚未登錄入口網站")
+            || body.contains("應用系統連線已逾時")
+            || body.contains("應用系統已中斷連線")
+        {
+            self.sso("aa_0010-oauth").await?;
+            let retry_res = self
+                .http_client
+                .get(url)
+                .header("Referer", "https://aps.ntut.edu.tw/course/")
+                .send()
+                .await?;
+            body = retry_res.text().await?;
+        }
+
+        Ok(crate::api::parser::parse_semester_list(&body))
+    }
+
+    /// Fetches the course schedule for a specific semester from Select.jsp?format=-2... (aa_0010-oauth).
+    #[allow(dead_code)]
+    pub async fn fetch_schedule_by_semester(
+        &self,
+        student_id: &str,
+        year: u32,
+        term: u8,
+    ) -> Result<Vec<Course>> {
+        self.sso("aa_0010-oauth").await?;
+        let effective_id = if student_id.is_empty() {
+            self.student_id.as_deref().unwrap_or("")
+        } else {
+            student_id
+        };
+        let url = format!(
+            "https://aps.ntut.edu.tw/course/tw/Select.jsp?format=-2&code={}&year={}&sem={}",
+            effective_id, year, term
+        );
+        let referer = "https://aps.ntut.edu.tw/course/tw/Select.jsp";
+        let res = self
+            .http_client
+            .get(&url)
+            .header("Referer", referer)
+            .send()
+            .await?;
+        let mut body = res.text().await?;
+
+        if body.contains("尚未登錄入口網站")
+            || body.contains("應用系統連線已逾時")
+            || body.contains("應用系統已中斷連線")
+        {
+            self.sso("aa_0010-oauth").await?;
+            let retry_res = self
+                .http_client
+                .get(&url)
+                .header("Referer", referer)
+                .send()
+                .await?;
+            body = retry_res.text().await?;
+        }
+
+        Ok(crate::api::parser::parse_past_schedule_html(&body))
+    }
+
     pub async fn fetch_grades(&self) -> Result<Vec<crate::api::models::SemesterGrades>> {
         let qry_url = "https://aps-stu.ntut.edu.tw/StuQuery/QryScore.jsp?format=-2";
         let referer = "https://aps-stu.ntut.edu.tw/StuQuery/QryScore.jsp";
@@ -188,17 +263,13 @@ impl Client {
                 "https://gnehs.github.io/ntut-course-crawler-node/{}/{}/course/{}.json",
                 year, sem, trimmed_id
             );
-            if let Ok(res) = self.http_client.get(&url).send().await {
-                if res.status().is_success() {
-                    if let Ok(syllabuses) =
+            if let Ok(res) = self.http_client.get(&url).send().await
+                && res.status().is_success()
+                    && let Ok(syllabuses) =
                         res.json::<Vec<crate::api::models::CourseSyllabus>>().await
-                    {
-                        if !syllabuses.is_empty() {
+                        && !syllabuses.is_empty() {
                             return Ok(syllabuses);
                         }
-                    }
-                }
-            }
         }
 
         Err(anyhow!("查無課程大綱資料 (ID: {})", trimmed_id))
@@ -231,9 +302,9 @@ impl Client {
                 "https://gnehs.github.io/ntut-course-crawler-node/{}/{}/main.json",
                 year, sem
             );
-            if let Ok(res) = self.http_client.get(&url).send().await {
-                if res.status().is_success() {
-                    if let Ok(items) = res.json::<Vec<GnehsCourseItem>>().await {
+            if let Ok(res) = self.http_client.get(&url).send().await
+                && res.status().is_success()
+                    && let Ok(items) = res.json::<Vec<GnehsCourseItem>>().await {
                         let mut map = std::collections::HashMap::new();
                         for item in items {
                             if !item.id.is_empty() {
@@ -266,8 +337,6 @@ impl Client {
                             return Ok(());
                         }
                     }
-                }
-            }
         }
 
         // Fallback default category
@@ -279,6 +348,120 @@ impl Client {
         }
 
         Ok(())
+    }
+
+    /// Fetches course enrolled students (修課名單) from iStudy (iSchool+).
+    pub async fn fetch_course_students(
+        &self,
+        course_number: &str,
+    ) -> Result<Vec<crate::api::models::CourseStudent>> {
+        let trimmed_num = course_number.trim();
+        if trimmed_num.is_empty() {
+            return Err(anyhow!("無效的課程編號"));
+        }
+
+        // 1. Authenticate to iStudy via SSO
+        self.sso("ischool_plus_oauth").await?;
+
+        // 2. Fetch course list navigation bar to map course_number -> internal_id
+        let sysbar_url = "https://istudy.ntut.edu.tw/learn/mooc_sysbar.php";
+        let sysbar_body = self
+            .http_client
+            .get(sysbar_url)
+            .send()
+            .await?
+            .text()
+            .await?;
+
+        let course_map = crate::api::parser::parse_istudy_courses(&sysbar_body);
+        let internal_id = course_map
+            .into_iter()
+            .find(|(_, num)| num == trimmed_num)
+            .map(|(id, _)| id)
+            .ok_or_else(|| anyhow!("iStudy 中未找到對應課號 [{}] 的課程", trimmed_num))?;
+
+        // 3. Switch course context in iStudy
+        let goto_url = "https://istudy.ntut.edu.tw/learn/goto_course.php";
+        let xml_payload = format!(
+            "<manifest><ticket/><course_id>{}</course_id><env/></manifest>",
+            internal_id
+        );
+        self.http_client
+            .post(goto_url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(xml_payload)
+            .send()
+            .await?;
+
+        // 4. Fetch student ranking / roster page
+        let ranking_url = "https://istudy.ntut.edu.tw/learn/learn_ranking.php";
+        let ranking_body = self
+            .http_client
+            .get(ranking_url)
+            .send()
+            .await?
+            .text()
+            .await?;
+
+        crate::api::parser::parse_istudy_students(&ranking_body)
+    }
+
+    /// Fetches campus calendar events from Portal API (calModeApp.do).
+    pub async fn fetch_calendar(
+        &self,
+        start_date: chrono::NaiveDate,
+        end_date: chrono::NaiveDate,
+    ) -> Result<Vec<CalendarEvent>> {
+        let url = format!(
+            "https://app.ntut.edu.tw/calModeApp.do?startDate={}&endDate={}",
+            start_date.format("%Y/%m/%d"),
+            end_date.format("%Y/%m/%d")
+        );
+        let taipei_offset = chrono::FixedOffset::east_opt(8 * 3600).unwrap();
+
+        let res = self
+            .http_client
+            .get(&url)
+            .header("Connection", "close")
+            .send()
+            .await?;
+
+        let raw_events: Vec<RawCalendarEvent> = res.json().await?;
+
+        let events = raw_events
+            .into_iter()
+            .filter(|e| e.is_holiday.as_deref() != Some("1"))
+            .filter_map(|e| {
+                let id = e.id?;
+                let start_utc = chrono::DateTime::from_timestamp_millis(e.cal_start)?;
+                let end_utc = chrono::DateTime::from_timestamp_millis(e.cal_end)?;
+                let start_taipei = start_utc.with_timezone(&taipei_offset).naive_local();
+                let mut end_taipei = end_utc.with_timezone(&taipei_offset).naive_local();
+
+                let all_day = e.all_day.as_deref() == Some("1");
+                if all_day && end_taipei > start_taipei {
+                    end_taipei -= chrono::Duration::seconds(1);
+                }
+
+                let title = e.cal_title.unwrap_or_default().trim().to_string();
+                if title.is_empty() {
+                    return None;
+                }
+
+                Some(CalendarEvent {
+                    id,
+                    title,
+                    start: start_taipei,
+                    end: end_taipei,
+                    all_day,
+                    place: e.cal_place.filter(|s| !s.trim().is_empty()),
+                    content: e.cal_content.filter(|s| !s.trim().is_empty()),
+                    creator_name: e.creator_name.filter(|s| !s.trim().is_empty()),
+                })
+            })
+            .collect();
+
+        Ok(events)
     }
 }
 

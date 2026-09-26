@@ -7,6 +7,7 @@ use ratatui::Frame;
 
 mod nav;
 mod render;
+pub mod export;
 #[cfg(test)]
 mod tests;
 
@@ -15,6 +16,8 @@ pub struct ScheduleModel {
     pub cursor: (usize, usize),
     pub offset_y: usize,
     pub cursor_initialized: bool,
+    pub available_semesters: Vec<String>,
+    pub selected_semester_idx: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -104,11 +107,10 @@ pub fn period_includes(course_period: &str, p: &str) -> bool {
             let start_idx = periods_all.iter().position(|&x| x == start);
             let end_idx = periods_all.iter().position(|&x| x == end);
             let p_idx = periods_all.iter().position(|&x| x == p);
-            if let (Some(s), Some(e), Some(pi)) = (start_idx, end_idx, p_idx) {
-                if pi >= s && pi <= e {
+            if let (Some(s), Some(e), Some(pi)) = (start_idx, end_idx, p_idx)
+                && pi >= s && pi <= e {
                     return true;
                 }
-            }
         }
     }
     false
@@ -178,8 +180,8 @@ impl ScheduleModel {
                         end = Some(p_idx);
                     }
                 }
-                if let (Some(s), Some(e)) = (start, end) {
-                    if !blocks.iter().any(|b: &ScheduledBlock| {
+                if let (Some(s), Some(e)) = (start, end)
+                    && !blocks.iter().any(|b: &ScheduledBlock| {
                         b.day_idx == day_idx
                             && b.course.name == c.name
                             && b.start_period_idx == s
@@ -192,7 +194,6 @@ impl ScheduleModel {
                             course: c.clone(),
                         });
                     }
-                }
             }
         }
 
@@ -202,14 +203,6 @@ impl ScheduleModel {
                 .then(a.start_period_idx.cmp(&b.start_period_idx))
         });
         blocks
-    }
-
-    #[allow(dead_code)]
-    pub fn get_day_blocks(cache: &LocalCache, day_idx: usize) -> Vec<ScheduledBlock> {
-        Self::get_scheduled_blocks(cache)
-            .into_iter()
-            .filter(|b| b.day_idx == day_idx)
-            .collect()
     }
 
     pub fn get_course_at(cache: &LocalCache, day: &str, period: &str) -> Option<Course> {
@@ -260,14 +253,59 @@ impl ScheduleModel {
         Self::get_course_at_cursor(cache, self.cursor.0, self.cursor.1)
     }
 
+    pub fn selected_semester(&self) -> Option<&str> {
+        self.available_semesters
+            .get(self.selected_semester_idx)
+            .map(|s| s.as_str())
+    }
+
+    pub fn prev_semester(&mut self) {
+        if self.available_semesters.is_empty() {
+            self.selected_semester_idx = 0;
+            return;
+        }
+        if self.selected_semester_idx >= self.available_semesters.len() {
+            self.selected_semester_idx = self.available_semesters.len() - 1;
+        } else if self.selected_semester_idx > 0 {
+            self.selected_semester_idx -= 1;
+        }
+    }
+
+    pub fn next_semester(&mut self) {
+        if self.available_semesters.is_empty() {
+            self.selected_semester_idx = 0;
+            return;
+        }
+        if self.selected_semester_idx + 1 < self.available_semesters.len() {
+            self.selected_semester_idx += 1;
+        } else if self.selected_semester_idx >= self.available_semesters.len() {
+            self.selected_semester_idx = self.available_semesters.len() - 1;
+        }
+    }
+
+    pub fn set_semesters(&mut self, sems: Vec<String>) {
+        self.available_semesters = sems;
+        if self.available_semesters.is_empty() {
+            self.selected_semester_idx = 0;
+        } else if self.selected_semester_idx >= self.available_semesters.len() {
+            self.selected_semester_idx = self.available_semesters.len() - 1;
+        }
+    }
+
     pub fn new(cache: &LocalCache) -> Self {
         let mut model = Self::default();
+        if !cache.available_semesters.is_empty() {
+            model.set_semesters(cache.available_semesters.clone());
+        }
         model.select_current_or_upcoming(cache);
         model.cursor_initialized = true;
         model
     }
 
     pub fn ensure_cursor_initialized(&mut self, cache: &LocalCache) {
+        if self.available_semesters.is_empty() && !cache.available_semesters.is_empty() {
+            self.set_semesters(cache.available_semesters.clone());
+        }
         if !self.cursor_initialized && !cache.schedule.is_empty() {
             self.select_current_or_upcoming(cache);
             self.cursor_initialized = true;

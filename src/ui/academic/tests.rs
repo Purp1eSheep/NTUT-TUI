@@ -28,6 +28,11 @@ fn test_academic_navigation_and_render() {
         schedule: Vec::new(),
         last_updated: "2026-09-23 11:00".to_string(),
         syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
+        language: Default::default(),
         student_info: Some(StudentInfo {
             ranks: vec![
                 SemesterRank {
@@ -111,7 +116,7 @@ fn test_academic_navigation_and_render() {
 
     let buffer = terminal.backend().buffer();
     let content = format!("{:?}", buffer);
-    assert!(content.contains("Academic Overview"));
+    assert!(content.contains("歷年總覽"));
     assert!(content.contains("3.57"));
     assert!(content.contains("31/60"));
     assert!(content.contains("▲專必"));
@@ -167,6 +172,10 @@ fn test_academic_with_schedule_preview() {
         ],
         last_updated: "2026-09-23 11:00".to_string(),
         syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
         student_info: Some(StudentInfo {
             ranks: vec![],
             gpas: vec![],
@@ -185,6 +194,7 @@ fn test_academic_with_schedule_preview() {
                 ],
             },
         ],
+        language: Default::default(),
     };
 
     // Two rows in table: preview row (index 0) and 113-2 (index 1)
@@ -218,13 +228,12 @@ fn test_academic_with_schedule_preview() {
 
     // Verify preview row and summary
     assert!(compact_text.contains("本學期(預覽)"));
-    assert!(compact_text.contains("預覽若AllPass:"));
-    assert!(compact_text.contains("+6學分"));
-    assert!(compact_text.contains("▲專必+3"));
-    assert!(compact_text.contains("★專選+3"));
+    assert!(compact_text.contains("AllPass預覽:"));
+    assert!(compact_text.contains("+6(△0◇0▲3★3☆0)"));
+    assert!(compact_text.contains("➜預計累計:9.0學分"));
 
     // Verify bottom bar has both earned total and preview row
-    assert!(compact_text.contains("總計(已得)"));
+    assert!(compact_text.contains("總計"));
     assert!(compact_text.contains("預計(AllPass)"));
 
     for y in 0..buffer.area.height {
@@ -255,6 +264,10 @@ fn test_academic_footer_alignment_and_totals() {
         schedule: Vec::new(),
         last_updated: "2026-09-23 11:00".to_string(),
         syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
         student_info: Some(StudentInfo {
             ranks: vec![
                 SemesterRank {
@@ -314,6 +327,7 @@ fn test_academic_footer_alignment_and_totals() {
                 ],
             },
         ],
+        language: Default::default(),
     };
 
     let backend = TestBackend::new(120, 20);
@@ -345,22 +359,22 @@ fn test_academic_footer_alignment_and_totals() {
     // Verify top summary line
     let top_summary = &compact_lines[1];
     assert!(top_summary.contains("總學期:1"));
-    assert!(top_summary.contains("歷年GPA:3.80"));
+    assert!(top_summary.contains("GPA:3.80"));
     assert!(top_summary.contains("12/50"));
 
     // Header line (e.g. line 3)
     let header_idx = compact_lines.iter().position(|l| l.contains("▲專必")).expect("header row not found");
     let header_line = &compact_lines[header_idx];
-    assert!(header_line.contains("學期(Semester)"));
+    assert!(header_line.contains("學期"));
     assert!(header_line.contains("△校必"));
     assert!(header_line.contains("◇通識"));
     assert!(header_line.contains("▲專必"));
     assert!(header_line.contains("★專選"));
     assert!(header_line.contains("☆系外"));
-    assert!(header_line.contains("實得/修習"));
+    assert!(header_line.contains("學分"));
 
     // Footer is at the bottom (line 18 in 20-height buffer, with borders at 0 and 19)
-    let footer_idx = compact_lines.iter().rposition(|l| l.contains("總計(Total)")).expect("footer row not found");
+    let footer_idx = compact_lines.iter().rposition(|l| l.contains("總計")).expect("footer row not found");
     assert!(footer_idx > header_idx, "footer must be below header");
     assert_eq!(footer_idx, 18, "footer should be on line 18 (bottom right above border)");
 
@@ -369,7 +383,7 @@ fn test_academic_footer_alignment_and_totals() {
     assert!(divider_line.contains("───"), "bottom divider should precede footer");
 
     let footer_line = &compact_lines[footer_idx];
-    assert!(footer_line.contains("總計(Total)"));
+    assert!(footer_line.contains("總計"));
 
     // Check categorized credits and total credits in footer
     // △ 校必: 2, ◇ 通識: 2, ▲ 專必: 3, ★ 專選: 3, ☆ 系外: 2, 實得/修習: 12
@@ -396,4 +410,112 @@ fn test_academic_footer_alignment_and_totals() {
             assert_ne!(cell.bg, Color::DarkGray);
         }
     }
+}
+
+#[test]
+fn test_academic_i18n_and_empty_states() {
+    use crate::ui::settings::Language;
+
+    let mut model = AcademicModel::default();
+    let cache_en = LocalCache {
+        schedule: Vec::new(),
+        last_updated: "2026-09-23 11:00".to_string(),
+        syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
+        language: Language::EnUs,
+        student_info: Some(StudentInfo {
+            ranks: vec![SemesterRank {
+                semester: "114 - 1".to_string(),
+                class_sem: "10/50".to_string(),
+                class_cum: "12/50".to_string(),
+                dept_sem: "10/50".to_string(),
+                dept_cum: "12/50".to_string(),
+            }],
+            gpas: vec![("114 - 1".to_string(), "3.80".to_string())],
+        }),
+        grades: vec![SemesterGrades {
+            semester: "114 學年度 第 1 學期".to_string(),
+            grades: vec![Grade {
+                name: "系統程式".to_string(),
+                required_elective: "必".to_string(),
+                category_symbol: "▲".to_string(),
+                credits: "3.0".to_string(),
+                score: "85".to_string(),
+                ..Default::default()
+            }],
+        }],
+    };
+
+    let backend = TestBackend::new(120, 20);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal.draw(|f| model.draw(f, f.area(), &cache_en)).unwrap();
+
+    let buf = terminal.backend().buffer();
+    let content = format!("{:?}", buf);
+    assert!(content.contains("Academic Overview"));
+
+    let mut text_output = String::new();
+    for y in 0..buf.area.height {
+        for x in 0..buf.area.width {
+            text_output.push_str(buf[(x, y)].symbol());
+        }
+        text_output.push('\n');
+    }
+    assert!(text_output.contains("Sem"));
+    assert!(text_output.contains("Avg"));
+    assert!(text_output.contains("GPA"));
+    assert!(text_output.contains("Req"));
+    assert!(text_output.contains("Gen"));
+    assert!(text_output.contains("Maj"));
+    assert!(text_output.contains("Ele"));
+    assert!(text_output.contains("Out"));
+    assert!(text_output.contains("Credits"));
+    assert!(text_output.contains("Rank"));
+    assert!(text_output.contains("CumClass"));
+    assert!(text_output.contains("CumDept"));
+    assert!(text_output.contains("Total"));
+
+    // Empty state tests
+    let get_compact = |cache: &LocalCache| -> String {
+        let backend = TestBackend::new(80, 10);
+        let mut term = Terminal::new(backend).unwrap();
+        let mut m = AcademicModel::default();
+        term.draw(|f| m.draw(f, f.area(), cache)).unwrap();
+        let buf = term.backend().buffer();
+        let mut out = String::new();
+        for y in 0..buf.area.height {
+            for x in 0..buf.area.width {
+                out.push_str(buf[(x, y)].symbol());
+            }
+            out.push('\n');
+        }
+        out.chars().filter(|c| !c.is_whitespace()).collect()
+    };
+
+    let mut empty_cache = LocalCache {
+        schedule: Vec::new(),
+        last_updated: "Never".to_string(),
+        syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
+        language: Language::ZhTw,
+        student_info: None,
+        grades: Vec::new(),
+    };
+    assert!(get_compact(&empty_cache).contains("無快取資料，按'u'下載"));
+
+    empty_cache.last_updated = "2026-09-26".to_string();
+    assert!(get_compact(&empty_cache).contains("查無歷年資料"));
+
+    empty_cache.language = Language::EnUs;
+    empty_cache.last_updated = "Never".to_string();
+    assert!(get_compact(&empty_cache).contains("Nocacheddata.Press'u'tofetch."));
+
+    empty_cache.last_updated = "2026-09-26".to_string();
+    assert!(get_compact(&empty_cache).contains("Noacademicdatafound."));
 }

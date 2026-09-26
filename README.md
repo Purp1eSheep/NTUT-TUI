@@ -34,14 +34,19 @@
 - **歷年累計 GPA 追蹤**：掌握每學期累積 GPA 走勢與整體學業表現。
 - **學期智能配對**：自動結合修課數據、排名與 GPA，一目了然。
 
-### 4. 📖 Course Syllabus (課程教學大綱)
+### 4. 📖 Course Details & Classmates Roster (課程資訊、教學大綱與 iStudy 修課名單)
 - **詳細課程資訊**：顯示課號、課程名稱、授課教師、上課教室與時間。
 - **大綱與評分標準**：快速調閱教學目標、進度安排與配分比例。
+- **iStudy 同班修課名單**：在課程詳情中按下 <kbd>Tab</kbd> 即時切換至修課名單，自動統計全班修課人數並列出同學學號與姓名。
 
 ### 5. ⚡ Local Cache & UA-Bypass (離線快取與驗證碼繞過)
-- **LocalCache 離線秒開**：本機快取各項數據 (`cache.json`)，開機零等待，僅在使用者手動觸發時更新。
+- **LocalCache 離線秒開**：本機 SQLite 資料庫 (`ntut_tui.db`) 與快取檔案，開機零等待，僅在使用者手動觸發或按需時更新。
 - **UA-Bypass 快速登入**：模擬官方 App 簽章與 User-Agent 協定，免除每次登入網頁時辨識 CAPTCHA 驗證碼的困擾。
 - **系統鑰匙圈加密保護**：帳號密碼安全保存在作業系統憑證庫 (`keyring`)。
+
+### 6. ⚙️ Settings & Localization (設定與多國語言)
+- **介面語言切換**：在設定分頁中提供「繁體中文」與「English」雙語切換，即時更新頂部分頁、狀態列與操作指引。
+- **本機資料管理**：即時檢視目前快取學期數、更新時間與帳號狀態，並支援快速一鍵清空本機快取與登入憑證。
 
 ---
 
@@ -49,12 +54,12 @@
 
 | 按鍵 (Key) | 說明 (Description) |
 | :--- | :--- |
-| <kbd>Tab</kbd> | 切換功能標籤頁（課表 `Schedule` ➔ 成績 `Grades` ➔ 學業總覽 `Academic` ➔ 設定 `Settings`） |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd><br><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd><br><kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd> | 在課表網格或成績列表中移動選取項目 |
-| <kbd>Enter</kbd> | 在課表中查看所選課程的詳細資訊與大綱 (`Course Details`) |
-| <kbd>Esc</kbd> | 返回前一畫面（關閉課程詳情彈窗、關閉除錯日誌視窗等） |
+| <kbd>Tab</kbd> | 切換功能標籤頁（在課程詳情中切換「大綱」與「修課名單」分頁） |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd><br><kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd><br><kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd> | 在課表網格、成績列表或設定選單中移動選取項目 |
+| <kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> / <kbd>Enter</kbd> | （在設定頁面中選取語言時）切換介面語言（繁體中文 / English） |
+| <kbd>Enter</kbd> | 查看所選課程的詳細資訊與大綱 (`Course Details`)，或在設定中執行選定項目 |
+| <kbd>Esc</kbd> | 返回前一畫面（關閉課程詳情彈窗等） |
 | <kbd>r</kbd> / <kbd>u</kbd> | 從北科大伺服器更新最新資料 (`Refresh` / `Update`) |
-| <kbd>`</kbd> (反引號) | 開啟 / 關閉即時連線與除錯紀錄浮層 (`Debug Logs`) |
 | <kbd>d</kbd> | （在設定頁面 `Settings` 中）清除本機快取與儲存的登入憑證 |
 | <kbd>q</kbd> / <kbd>Ctrl+C</kbd> | 退出應用程式 (`Quit`) |
 

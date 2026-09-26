@@ -1,4 +1,5 @@
 use super::{ScheduleModel, ScheduledBlock, Slot, period_includes};
+use crate::api::models::Course;
 use crate::ui::app::LocalCache;
 use ratatui::{
     Frame,
@@ -20,7 +21,7 @@ impl ScheduleModel {
         // Ongoing
         if let Some(b) = ongoing {
             spans.push(Span::styled(
-                "[現正進行] ",
+                "● 進行中 ",
                 Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
@@ -36,7 +37,7 @@ impl ScheduleModel {
             spans.push(Span::styled(detail, Style::default().fg(Color::Cyan)));
         } else {
             spans.push(Span::styled(
-                "[目前無課]",
+                "● 目前無課",
                 Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
             ));
         }
@@ -45,13 +46,8 @@ impl ScheduleModel {
 
         // Upcoming
         if let Some((b, days_ahead)) = upcoming {
-            let label = if ongoing.is_some() {
-                "[即將開始] "
-            } else {
-                "[下一堂課] "
-            };
             spans.push(Span::styled(
-                label,
+                "○ 下一堂 ",
                 Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
@@ -79,7 +75,7 @@ impl ScheduleModel {
             spans.push(Span::styled(detail, Style::default().fg(Color::Cyan)));
         } else {
             spans.push(Span::styled(
-                "[無後續課程]",
+                "○ 無後續課程",
                 Style::default().fg(Color::Yellow),
             ));
         }
@@ -165,26 +161,77 @@ impl ScheduleModel {
             .collect()
     }
 
+    pub fn build_title(&self, schedule: &[Course]) -> Line<'static> {
+        let schedule_preview = crate::ui::grades::calculate_schedule_credits(schedule);
+        let mut spans = vec![Span::styled(
+            " 課表",
+            Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+        )];
+
+        if let Some(sem) = self.selected_semester() {
+            spans.push(Span::styled(" [ ", Style::default().fg(Color::White)));
+            spans.push(Span::styled(
+                "◀",
+                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+            ));
+            spans.push(Span::styled(
+                format!(" {} ", sem),
+                Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+            ));
+            spans.push(Span::styled(
+                "▶",
+                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+            ));
+            spans.push(Span::styled(" ]", Style::default().fg(Color::White)));
+        }
+
+        if schedule_preview.total > 0.0 {
+            spans.push(Span::styled(
+                format!(
+                    " [{:.0} 門 / {:.0} 學分 (△{:.0} ◇{:.0} ▲{:.0} ★{:.0} ☆{:.0})]",
+                    schedule_preview.courses_count,
+                    schedule_preview.total,
+                    schedule_preview.general_required,
+                    schedule_preview.general_education,
+                    schedule_preview.major_required,
+                    schedule_preview.major_elective,
+                    schedule_preview.outside_elective,
+                ),
+                Style::default().fg(Color::Cyan),
+            ));
+        }
+        spans.push(Span::raw(" "));
+
+        Line::from(spans)
+    }
+
     pub(super) fn draw_schedule(
         &mut self,
         f: &mut Frame,
         area: ratatui::layout::Rect,
         cache: &LocalCache,
     ) {
+        self.ensure_cursor_initialized(cache);
+
         if cache.schedule.is_empty() {
+            let schedule_block = Block::default()
+                .borders(Borders::TOP | Borders::BOTTOM)
+                .title(self.build_title(&cache.schedule));
+            let inner_area = schedule_block.inner(area);
+            f.render_widget(schedule_block, area);
+
             let msg = if cache.last_updated == "Never" {
-                " No data. Press 'u' to fetch."
+                "無快取資料，按 'u' 下載"
             } else {
-                " No schedule data found."
+                "查無課表資料"
             };
             f.render_widget(
                 Paragraph::new(msg).alignment(ratatui::layout::Alignment::Center),
-                area,
+                inner_area,
             );
             return;
         }
 
-        self.ensure_cursor_initialized(cache);
         self.ensure_valid_cursor(cache);
         let (active_days, full_active_periods) = Self::get_grid_dims(cache);
         let n_has_course = cache
@@ -192,25 +239,9 @@ impl ScheduleModel {
             .iter()
             .any(|c| period_includes(&c.period, "N"));
 
-        let schedule_preview = crate::ui::grades::calculate_schedule_credits(&cache.schedule);
-        let title = if schedule_preview.total > 0.0 {
-            format!(
-                " Schedule [本學期修習 {} 門課 / {:.0} 學分: △校必 {:.0} | ◇通識 {:.0} | ▲專必 {:.0} | ★專選 {:.0} | ☆系外 {:.0}] ",
-                schedule_preview.courses_count,
-                schedule_preview.total,
-                schedule_preview.general_required,
-                schedule_preview.general_education,
-                schedule_preview.major_required,
-                schedule_preview.major_elective,
-                schedule_preview.outside_elective,
-            )
-        } else {
-            " Schedule ".to_string()
-        };
-
         let schedule_block = Block::default()
             .borders(Borders::TOP | Borders::BOTTOM)
-            .title(title);
+            .title(self.build_title(&cache.schedule));
         let inner_area = schedule_block.inner(area);
 
         let content_chunks = Layout::default()

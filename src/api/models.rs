@@ -75,3 +75,60 @@ pub struct StudentInfo {
     /// Per-semester cumulative GPA, newest first: (semester_label, gpa)
     pub gpas: Vec<(String, String)>,
 }
+
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+pub struct CourseStudent {
+    pub id: String,
+    pub name: String,
+}
+
+#[allow(dead_code)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
+pub struct Semester {
+    pub year: u32,
+    pub term: u8,
+}
+
+#[allow(dead_code)]
+impl Semester {
+    pub fn to_key(&self) -> String {
+        format!("{}-{}", self.year, self.term)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct CalendarEvent {
+    pub id: i64,
+    pub title: String,
+    pub start: chrono::NaiveDateTime,
+    pub end: chrono::NaiveDateTime,
+    pub all_day: bool,
+    pub place: Option<String>,
+    pub content: Option<String>,
+    pub creator_name: Option<String>,
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Clone, Deserialize)]
+pub struct RawCalendarEvent {
+    pub id: Option<i64>,
+    #[serde(rename = "calStart")]
+    pub cal_start: i64,
+    #[serde(rename = "calEnd")]
+    pub cal_end: i64,
+    #[serde(rename = "allDay")]
+    pub all_day: Option<String>,
+    #[serde(rename = "isHoliday")]
+    pub is_holiday: Option<String>,
+    #[serde(rename = "calTitle")]
+    pub cal_title: Option<String>,
+    #[serde(rename = "calPlace")]
+    pub cal_place: Option<String>,
+    #[serde(rename = "calContent")]
+    pub cal_content: Option<String>,
+    #[serde(rename = "ownerName")]
+    pub owner_name: Option<String>,
+    #[serde(rename = "creatorName")]
+    pub creator_name: Option<String>,
+}
+

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use anyhow::Result;
 use rusqlite::{Connection, params};
 
-use crate::api::models::{Course, CourseSyllabus};
+use crate::api::models::{Course, CourseStudent, CourseSyllabus};
 
 /// Upserts courses and their schedule slots for the given semester.
 pub fn upsert_courses(conn: &Connection, semester: &str, courses: &[Course]) -> Result<()> {
@@ -101,6 +101,18 @@ pub fn list_schedule(conn: &Connection, semester: &str) -> Result<Vec<Course>> {
     Ok(list)
 }
 
+/// Retrieves all distinct semesters that have cached course schedules, ordered descending.
+pub fn list_cached_semesters(conn: &Connection) -> Result<Vec<String>> {
+    let mut stmt =
+        conn.prepare("SELECT DISTINCT semester FROM course_schedules ORDER BY semester DESC")?;
+    let rows = stmt.query_map([], |row| row.get(0))?;
+    let mut semesters = Vec::new();
+    for r in rows {
+        semesters.push(r?);
+    }
+    Ok(semesters)
+}
+
 /// Upserts syllabus entries for a specific course.
 pub fn upsert_syllabus(
     conn: &Connection,
@@ -148,6 +160,7 @@ pub fn upsert_syllabus(
 }
 
 /// Retrieves syllabus entries for a given course ID.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn get_syllabus(conn: &Connection, course_id: &str) -> Result<Vec<CourseSyllabus>> {
     let mut stmt = conn.prepare(
         "SELECT 
@@ -226,6 +239,79 @@ pub fn get_all_syllabuses(conn: &Connection) -> Result<HashMap<String, Vec<Cours
     for r in rows {
         let (cid, syl) = r?;
         map.entry(cid).or_default().push(syl);
+    }
+    Ok(map)
+}
+
+/// Upserts student roster for a specific course.
+pub fn upsert_students(
+    conn: &Connection,
+    course_id: &str,
+    students: &[CourseStudent],
+) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM course_students WHERE course_id = ?1",
+        params![course_id],
+    )?;
+
+    for s in students {
+        tx.execute(
+            "INSERT INTO course_students (course_id, student_id, student_name)
+             VALUES (?1, ?2, ?3)",
+            params![course_id, &s.id, &s.name],
+        )?;
+    }
+
+    tx.commit()?;
+    Ok(())
+}
+
+/// Retrieves enrolled students for a given course ID.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn get_students(conn: &Connection, course_id: &str) -> Result<Vec<CourseStudent>> {
+    let mut stmt = conn.prepare(
+        "SELECT student_id, student_name
+         FROM course_students
+         WHERE course_id = ?1
+         ORDER BY id ASC",
+    )?;
+
+    let rows = stmt.query_map(params![course_id], |row| {
+        Ok(CourseStudent {
+            id: row.get(0)?,
+            name: row.get(1)?,
+        })
+    })?;
+
+    let mut list = Vec::new();
+    for r in rows {
+        list.push(r?);
+    }
+    Ok(list)
+}
+
+/// Retrieves all course students grouped by course ID.
+pub fn get_all_students(conn: &Connection) -> Result<HashMap<String, Vec<CourseStudent>>> {
+    let mut stmt = conn.prepare(
+        "SELECT course_id, student_id, student_name
+         FROM course_students
+         ORDER BY id ASC",
+    )?;
+
+    let rows = stmt.query_map([], |row| {
+        let cid: String = row.get(0)?;
+        let stu = CourseStudent {
+            id: row.get(1)?,
+            name: row.get(2)?,
+        };
+        Ok((cid, stu))
+    })?;
+
+    let mut map: HashMap<String, Vec<CourseStudent>> = HashMap::new();
+    for r in rows {
+        let (cid, stu) = r?;
+        map.entry(cid).or_default().push(stu);
     }
     Ok(map)
 }

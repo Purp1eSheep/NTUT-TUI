@@ -541,9 +541,9 @@ fn test_build_status_line() {
     );
     let line = ScheduleModel::build_status_line(&ongoing, &upcoming, &active_periods);
     let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-    assert!(text.contains("[現正進行]"));
+    assert!(text.contains("進行中"));
     assert!(text.contains("微積分"));
-    assert!(text.contains("[即將開始]"));
+    assert!(text.contains("下一堂"));
     assert!(text.contains("英文"));
 
     // 2. Currently no class, upcoming exists
@@ -554,8 +554,8 @@ fn test_build_status_line() {
     );
     let line = ScheduleModel::build_status_line(&ongoing, &upcoming, &active_periods);
     let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-    assert!(text.contains("[目前無課]"));
-    assert!(text.contains("[下一堂課]"));
+    assert!(text.contains("目前無課"));
+    assert!(text.contains("下一堂"));
     assert!(text.contains("英文"));
 
     // 3. Empty schedule
@@ -567,8 +567,8 @@ fn test_build_status_line() {
     );
     let line = ScheduleModel::build_status_line(&ongoing, &upcoming, &active_periods);
     let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-    assert!(text.contains("[目前無課]"));
-    assert!(text.contains("[無後續課程]"));
+    assert!(text.contains("目前無課"));
+    assert!(text.contains("無後續課程"));
 }
 
 #[test]
@@ -716,11 +716,11 @@ fn test_render_with_no_n_course_terminal() {
     let mut found_n = false;
     for y in 0..buffer.area.height {
         for x in 0..buffer.area.width {
-            if let Some(cell) = buffer.cell((x, y)) {
-                if cell.symbol() == "N" {
-                    found_n = true;
-                    break;
-                }
+            if let Some(cell) = buffer.cell((x, y))
+                && cell.symbol() == "N"
+            {
+                found_n = true;
+                break;
             }
         }
         if found_n {
@@ -871,4 +871,177 @@ fn test_wasd_navigation() {
     // 'a' moves left
     model.update(make_key(KeyCode::Char('a')), &cache);
     assert_eq!(model.cursor, (0, 2));
+}
+
+#[test]
+fn test_semester_selection_helpers() {
+    let mut model = ScheduleModel::default();
+
+    // 1. Initial state with no semesters
+    assert!(model.available_semesters.is_empty());
+    assert_eq!(model.selected_semester(), None);
+
+    // prev/next on empty semesters should not panic or underflow
+    model.prev_semester();
+    assert_eq!(model.selected_semester_idx, 0);
+    assert_eq!(model.selected_semester(), None);
+
+    model.next_semester();
+    assert_eq!(model.selected_semester_idx, 0);
+    assert_eq!(model.selected_semester(), None);
+
+    // 2. Set available semesters
+    model.set_semesters(vec![
+        "112-1".to_string(),
+        "112-2".to_string(),
+        "113-1".to_string(),
+        "113-2".to_string(),
+    ]);
+    assert_eq!(model.selected_semester_idx, 0);
+    assert_eq!(model.selected_semester(), Some("112-1"));
+
+    // 3. prev_semester at index 0 stays at 0 (lower bound)
+    model.prev_semester();
+    assert_eq!(model.selected_semester_idx, 0);
+    assert_eq!(model.selected_semester(), Some("112-1"));
+
+    // 4. next_semester moves sequentially
+    model.next_semester();
+    assert_eq!(model.selected_semester_idx, 1);
+    assert_eq!(model.selected_semester(), Some("112-2"));
+
+    model.next_semester();
+    assert_eq!(model.selected_semester_idx, 2);
+    assert_eq!(model.selected_semester(), Some("113-1"));
+
+    model.next_semester();
+    assert_eq!(model.selected_semester_idx, 3);
+    assert_eq!(model.selected_semester(), Some("113-2"));
+
+    // 5. next_semester at last index stays at 3 (upper bound)
+    model.next_semester();
+    assert_eq!(model.selected_semester_idx, 3);
+    assert_eq!(model.selected_semester(), Some("113-2"));
+
+    // 6. prev_semester moves back
+    model.prev_semester();
+    assert_eq!(model.selected_semester_idx, 2);
+    assert_eq!(model.selected_semester(), Some("113-1"));
+
+    // 7. set_semesters with shorter list clamps index safely
+    model.set_semesters(vec!["114-1".to_string(), "114-2".to_string()]);
+    assert_eq!(model.selected_semester_idx, 1);
+    assert_eq!(model.selected_semester(), Some("114-2"));
+
+    // 8. set_semesters with empty list resets index to 0
+    model.set_semesters(vec![]);
+    assert_eq!(model.selected_semester_idx, 0);
+    assert_eq!(model.selected_semester(), None);
+}
+
+#[test]
+fn test_semester_key_navigation() {
+    let mut model = ScheduleModel::default();
+    model.set_semesters(vec![
+        "112-2".to_string(),
+        "113-1".to_string(),
+        "113-2".to_string(),
+    ]);
+
+    // Test with empty schedule cache
+    let empty_cache = LocalCache::default();
+    assert_eq!(model.selected_semester(), Some("112-2"));
+
+    // ']' moves to next semester
+    model.update(make_key(KeyCode::Char(']')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("113-1"));
+
+    // '>' moves to next semester
+    model.update(make_key(KeyCode::Char('>')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("113-2"));
+
+    // Boundary check: '>' at last semester stays at last
+    model.update(make_key(KeyCode::Char('>')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("113-2"));
+
+    // '[' moves to previous semester
+    model.update(make_key(KeyCode::Char('[')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("113-1"));
+
+    // '<' moves to previous semester
+    model.update(make_key(KeyCode::Char('<')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("112-2"));
+
+    // Boundary check: '<' at first semester stays at first
+    model.update(make_key(KeyCode::Char('<')), &empty_cache);
+    assert_eq!(model.selected_semester(), Some("112-2"));
+
+    // Test with non-empty schedule cache
+    let mut cache = LocalCache::default();
+    cache.schedule.push(sample_course("星期一", "1", "軟體工程"));
+    model.update(make_key(KeyCode::Char(']')), &cache);
+    assert_eq!(model.selected_semester(), Some("113-1"));
+}
+
+#[test]
+fn test_semester_title_and_render_indicator() {
+    use ratatui::{backend::TestBackend, Terminal};
+
+    let mut model = ScheduleModel::default();
+    model.set_semesters(vec!["113-2".to_string()]);
+
+    // 1. Verify build_title
+    let title = model.build_title(&[]);
+    let title_text: String = title.spans.iter().map(|s| s.content.as_ref()).collect();
+    assert!(title_text.contains("課表"));
+    assert!(title_text.contains("113-2"));
+    assert!(title_text.contains("◀"));
+    assert!(title_text.contains("▶"));
+    assert!(!title_text.contains("(使用 [ / ] 切換學期)"));
+
+    let courses = vec![sample_course("星期一", "1", "微積分")];
+    let title_with_courses = model.build_title(&courses);
+    let title_courses_text: String = title_with_courses
+        .spans
+        .iter()
+        .map(|s| s.content.as_ref())
+        .collect();
+    assert!(title_courses_text.contains("[1 門 / 3 學分 (△0 ◇0 ▲3 ★0 ☆0)]"));
+
+    // 2. Verify rendering in terminal buffer with empty schedule
+    let empty_cache = LocalCache::default();
+    let backend = TestBackend::new(100, 20);
+    let mut terminal = Terminal::new(backend).unwrap();
+
+    terminal
+        .draw(|f| {
+            model.draw(f, f.area(), &empty_cache);
+        })
+        .unwrap();
+
+    let buffer = terminal.backend().buffer();
+    let mut full_rendered = String::new();
+    for y in 0..buffer.area.height {
+        for x in 0..buffer.area.width {
+            if let Some(cell) = buffer.cell((x, y)) {
+                full_rendered.push_str(cell.symbol());
+            }
+        }
+        full_rendered.push('\n');
+    }
+    assert!(
+        full_rendered.contains("113-2"),
+        "Buffer should contain semester 113-2. Rendered:\n{}",
+        full_rendered
+    );
+    assert!(
+        full_rendered.contains("◀"),
+        "Buffer should contain ◀ arrow. Rendered:\n{}",
+        full_rendered
+    );
+    assert!(
+        full_rendered.contains("▶"),
+        "Buffer should contain ▶ arrow. Rendered:\n{}",
+        full_rendered
+    );
 }

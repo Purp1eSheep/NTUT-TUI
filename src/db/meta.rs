@@ -18,6 +18,8 @@ struct LocalCacheJson {
     pub syllabuses: HashMap<String, Vec<CourseSyllabus>>,
     #[serde(default)]
     pub last_updated: String,
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// Retrieves a metadata value by key.
@@ -52,6 +54,10 @@ pub fn migrate_from_json(conn: &Connection, json_path: &Path) -> Result<()> {
 
     if !cache.last_updated.is_empty() {
         set_meta(conn, "last_updated", &cache.last_updated)?;
+    }
+
+    if let Some(lang) = &cache.language {
+        set_meta(conn, "language", lang)?;
     }
 
     if let Some(info) = &cache.student_info {

@@ -89,9 +89,7 @@ impl ScheduleModel {
             .min_by_key(|b| (b.day_idx as isize - cur_day as isize).abs())
             .and_then(|closest| {
                 all_blocks
-                    .iter()
-                    .filter(|x| x.day_idx == closest.day_idx)
-                    .next_back()
+                    .iter().rfind(|x| x.day_idx == closest.day_idx)
             })
         {
             self.cursor = (b.day_idx, b.start_period_idx);
@@ -267,6 +265,22 @@ impl ScheduleModel {
     }
 
     pub(super) fn handle_key(&mut self, key: KeyEvent, cache: &LocalCache) {
+        let code = match key.code {
+            KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
+            other => other,
+        };
+        match code {
+            KeyCode::Char('[') | KeyCode::Char('<') => {
+                self.prev_semester();
+                return;
+            }
+            KeyCode::Char(']') | KeyCode::Char('>') => {
+                self.next_semester();
+                return;
+            }
+            _ => {}
+        }
+
         if cache.schedule.is_empty() {
             return;
         }
@@ -276,10 +290,6 @@ impl ScheduleModel {
         let all_blocks = Self::get_scheduled_blocks(cache);
         let unscheduled = Self::get_unscheduled_courses(cache);
 
-        let code = match key.code {
-            KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
-            other => other,
-        };
         match code {
             KeyCode::Down | KeyCode::Char('j') | KeyCode::Char('s') => {
                 self.move_down(cache, &all_blocks, &active_periods, &unscheduled);

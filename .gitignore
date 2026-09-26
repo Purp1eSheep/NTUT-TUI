@@ -16,3 +16,7 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Reference repositories
+/tattoo/
+/ntut-course-web/

@@ -12,6 +12,11 @@ fn make_test_cache() -> LocalCache {
         last_updated: "2026-09-21 12:00".to_string(),
         student_info: None,
         syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
+        language: Default::default(),
         grades: vec![
             SemesterGrades {
                 semester: "114 學年度 第 2 學期 (2026 - Spring)".to_string(),
@@ -214,12 +219,107 @@ fn test_render_no_dark_gray_and_cursor_prefix() {
         compact_text
     );
     assert!(
-        text_output.contains("Academic Grades"),
-        "Expected title Academic Grades"
+        compact_text.contains("成績"),
+        "Expected title 成績. Compact text:\n{}",
+        compact_text
     );
     assert!(
-        compact_text.contains("總學期數:2"),
-        "Expected summary bar with 總學期數: 2"
+        compact_text.contains("總學期:2"),
+        "Expected summary bar with 總學期: 2"
+    );
+    assert!(
+        compact_text.contains("修別"),
+        "Expected column header '修別'"
+    );
+    assert!(
+        compact_text.contains("必(3.0)"),
+        "Expected merged course type and credits '必(3.0)'"
+    );
+}
+
+#[test]
+fn test_render_merged_type_and_credits_with_symbols() {
+    let cache = LocalCache {
+        schedule: Vec::new(),
+        last_updated: "2026-09-26 12:00".to_string(),
+        student_info: None,
+        syllabuses: std::collections::HashMap::new(),
+        course_students: std::collections::HashMap::new(),
+        past_schedules: std::collections::HashMap::new(),
+        available_semesters: Vec::new(),
+        calendar_events: Vec::new(),
+        language: Default::default(),
+        grades: vec![SemesterGrades {
+            semester: "114 學年度 第 1 學期".to_string(),
+            grades: vec![
+                Grade {
+                    name: "資料結構".to_string(),
+                    required_elective: "必".to_string(),
+                    credits: "3.0".to_string(),
+                    score: "88".to_string(),
+                    category_symbol: "▲".to_string(),
+                    ..Default::default()
+                },
+                Grade {
+                    name: "計算機網路".to_string(),
+                    required_elective: "選".to_string(),
+                    credits: "3.0".to_string(),
+                    score: "78".to_string(),
+                    category_symbol: "★".to_string(),
+                    ..Default::default()
+                },
+                Grade {
+                    name: "生活哲學".to_string(),
+                    required_elective: "通".to_string(),
+                    credits: "2.0".to_string(),
+                    score: "95".to_string(),
+                    category_symbol: "◇".to_string(),
+                    ..Default::default()
+                },
+            ],
+        }],
+    };
+
+    let mut model = GradesModel::default();
+    let backend = TestBackend::new(100, 24);
+    let mut terminal = Terminal::new(backend).unwrap();
+
+    terminal
+        .draw(|f| {
+            model.draw(f, f.area(), &cache);
+        })
+        .unwrap();
+
+    let buffer = terminal.backend().buffer();
+    let mut text_output = String::new();
+    for y in 0..buffer.area.height {
+        for x in 0..buffer.area.width {
+            let cell = &buffer[(x, y)];
+            text_output.push_str(cell.symbol());
+        }
+        text_output.push('\n');
+    }
+
+    let compact_text: String = text_output.chars().filter(|c| !c.is_whitespace()).collect();
+    assert!(
+        compact_text.contains("▲必(3.0)"),
+        "Expected '▲必(3.0)' in compact text:\n{}",
+        compact_text
+    );
+    assert!(
+        compact_text.contains("★選(3.0)"),
+        "Expected '★選(3.0)' in compact text:\n{}",
+        compact_text
+    );
+    assert!(
+        compact_text.contains("◇通(2.0)"),
+        "Expected '◇通(2.0)' in compact text:\n{}",
+        compact_text
+    );
+    assert!(
+        compact_text.contains("修別"),
+        "Expected header '修別' in compact text:\n{}",
+        compact_text
     );
 }
 
@@ -343,4 +443,77 @@ fn test_calculate_schedule_credits() {
     assert_eq!(preview.major_required, 3.0);
     assert_eq!(preview.major_elective, 3.0);
     assert_eq!(preview.outside_elective, 3.0);
+}
+
+#[test]
+fn test_grades_i18n_and_empty_states() {
+    use crate::ui::settings::Language;
+
+    // 1. English rendering test
+    let mut cache_en = make_test_cache();
+    cache_en.language = Language::EnUs;
+    let mut model = GradesModel::default();
+    let backend = TestBackend::new(200, 24);
+    let mut terminal = Terminal::new(backend).unwrap();
+
+    terminal
+        .draw(|f| {
+            model.draw(f, f.area(), &cache_en);
+        })
+        .unwrap();
+
+    let buffer = terminal.backend().buffer();
+    let mut text_output = String::new();
+    for y in 0..buffer.area.height {
+        for x in 0..buffer.area.width {
+            text_output.push_str(buffer[(x, y)].symbol());
+        }
+        text_output.push('\n');
+    }
+    assert!(text_output.contains("Grades"));
+    assert!(text_output.contains("Course"));
+    assert!(text_output.contains("Type"));
+    assert!(text_output.contains("Score"));
+    assert!(text_output.contains("Status"));
+
+    // Check semester divider format: ◆ {} [{:.1} 學分 │ 及格 {:.1}{}]
+    let compact: String = text_output.chars().filter(|c| !c.is_whitespace()).collect();
+    assert!(compact.contains("8.0學分│及格3.0│均分73.0"));
+    assert!(compact.contains("1.0學分│及格1.0"));
+
+    // 2. Empty states test (ZhTw)
+    let get_compact = |cache: &LocalCache| -> String {
+        let backend = TestBackend::new(80, 10);
+        let mut term = Terminal::new(backend).unwrap();
+        let mut m = GradesModel::default();
+        term.draw(|f| m.draw(f, f.area(), cache)).unwrap();
+        let buf = term.backend().buffer();
+        let mut out = String::new();
+        for y in 0..buf.area.height {
+            for x in 0..buf.area.width {
+                out.push_str(buf[(x, y)].symbol());
+            }
+            out.push('\n');
+        }
+        out.chars().filter(|c| !c.is_whitespace()).collect()
+    };
+
+    let mut empty_cache = LocalCache {
+        grades: Vec::new(),
+        last_updated: "Never".to_string(),
+        language: Language::ZhTw,
+        ..make_test_cache()
+    };
+    assert!(get_compact(&empty_cache).contains("無快取資料，按'u'下載"));
+
+    empty_cache.last_updated = "2026-09-26".to_string();
+    assert!(get_compact(&empty_cache).contains("查無成績資料"));
+
+    // 3. Empty states test (EnUs)
+    empty_cache.language = Language::EnUs;
+    empty_cache.last_updated = "Never".to_string();
+    assert!(get_compact(&empty_cache).contains("Nocacheddata.Press'u'tofetch."));
+
+    empty_cache.last_updated = "2026-09-26".to_string();
+    assert!(get_compact(&empty_cache).contains("Noacademicgradesdatafound."));
 }

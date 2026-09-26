@@ -6,6 +6,7 @@ use ratatui::layout::Rect;
 use ratatui::Frame;
 
 mod render;
+mod summary;
 #[cfg(test)]
 mod tests;
 
@@ -16,11 +17,6 @@ pub struct AcademicModel {
 }
 
 impl AcademicModel {
-    #[allow(dead_code)]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     pub fn row_count(cache: &LocalCache) -> usize {
         let has_preview = if calculate_schedule_credits(&cache.schedule).total > 0.0 {
             1
@@ -63,11 +59,6 @@ impl AcademicModel {
             | KeyCode::Char('W') => self.select_prev(total),
             _ => {}
         }
-    }
-
-    #[allow(dead_code)]
-    pub fn match_semester(grade_sem: &str, rank_sem: &str) -> bool {
-        match_semester(grade_sem, rank_sem)
     }
 
     pub fn draw(&mut self, f: &mut Frame, area: Rect, cache: &LocalCache) {
