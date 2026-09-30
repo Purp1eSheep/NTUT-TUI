@@ -172,9 +172,6 @@ impl App {
                 KeyCode::Char('q') | KeyCode::Char('Q') => {
                     self.should_quit = true;
                 }
-                KeyCode::Char('d') | KeyCode::Char('D') => {
-                    self.clear_local_data();
-                }
                 KeyCode::Char('r') | KeyCode::Char('u') | KeyCode::Char('R') | KeyCode::Char('U') => {
                     if !self.is_fetching {
                         if self.login_model.student_id.is_empty() || self.login_model.password.is_empty() {

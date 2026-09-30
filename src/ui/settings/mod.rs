@@ -166,7 +166,6 @@ impl SettingsModel {
                 SettingItem::Language => self.toggle_language(),
                 SettingItem::ClearData => SettingsAction::ClearData,
             },
-            KeyCode::Char('d' | 'D') => SettingsAction::ClearData,
             _ => SettingsAction::None,
         }
     }

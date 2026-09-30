@@ -114,11 +114,18 @@ fn test_settings_clear_data_actions() {
     let act = model.update(key_event(KeyCode::Enter));
     assert_eq!(act, SettingsAction::ClearData);
 
-    // 'd' or 'D' key triggers ClearData even when on Language item
+    // 'd' or 'D' key should NOT trigger ClearData
     model.select_prev();
     assert_eq!(model.selected, SettingItem::Language);
     let act = model.update(key_event(KeyCode::Char('d')));
-    assert_eq!(act, SettingsAction::ClearData);
+    assert_eq!(act, SettingsAction::None);
+
+    model.select_next();
+    assert_eq!(model.selected, SettingItem::ClearData);
+    let act = model.update(key_event(KeyCode::Char('d')));
+    assert_eq!(act, SettingsAction::None);
+    let act = model.update(key_event(KeyCode::Char('D')));
+    assert_eq!(act, SettingsAction::None);
 }
 
 #[test]

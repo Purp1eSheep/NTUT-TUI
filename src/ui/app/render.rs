@@ -128,7 +128,7 @@ impl App {
                 "Tab:切換 hjkl:移動 [ ]:切換月 t:今日 u:更新 q:離開 "
             }
             (Language::ZhTw, AppState::Settings) => {
-                "Tab:切換 ↑↓:選擇 ←→/↵:變更 d:清空 q:離開 "
+                "Tab:切換 ↑↓:選擇 ←→/↵:變更 q:離開 "
             }
             (Language::ZhTw, AppState::CourseInfo) => {
                 "Tab:切換 ↑↓/jk:捲動 Esc:返回 q:離開 "
@@ -146,7 +146,7 @@ impl App {
                 "Tab:Switch hjkl:Navigate [ ]:Month t:Today u:Update q:Quit "
             }
             (Language::EnUs, AppState::Settings) => {
-                "Tab:Switch ↑↓:Select ←→/↵:Change d:Clear q:Quit "
+                "Tab:Switch ↑↓:Select ←→/↵:Change q:Quit "
             }
             (Language::EnUs, AppState::CourseInfo) => {
                 "Tab:Switch ↑↓/jk:Scroll Esc:Back q:Quit "

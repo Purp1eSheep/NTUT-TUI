@@ -7,6 +7,7 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Paragraph, Wrap},
 };
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_course_info(
     f: &mut Frame,
     area: Rect,

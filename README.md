@@ -60,7 +60,6 @@
 | <kbd>Enter</kbd> | 查看所選課程的詳細資訊與大綱 (`Course Details`)，或在設定中執行選定項目 |
 | <kbd>Esc</kbd> | 返回前一畫面（關閉課程詳情彈窗等） |
 | <kbd>r</kbd> / <kbd>u</kbd> | 從北科大伺服器更新最新資料 (`Refresh` / `Update`) |
-| <kbd>d</kbd> | （在設定頁面 `Settings` 中）清除本機快取與儲存的登入憑證 |
 | <kbd>q</kbd> / <kbd>Ctrl+C</kbd> | 退出應用程式 (`Quit`) |
 
 ---
