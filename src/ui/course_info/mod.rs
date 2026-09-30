@@ -26,13 +26,6 @@ impl CourseInfoModel {
         }
     }
 
-    #[allow(dead_code)]
-    pub fn set_course(&mut self, course: Course) {
-        self.course = course;
-        self.active_tab = 0;
-        self.scroll = 0;
-    }
-
     pub fn update(&mut self, key: KeyEvent, _cache: &LocalCache) {
         match key.code {
             KeyCode::Tab | KeyCode::BackTab => {

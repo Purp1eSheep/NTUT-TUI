@@ -170,7 +170,6 @@ impl Client {
     }
 
     /// Fetches the list of past and available semesters from Select.jsp (aa_0010-oauth).
-    #[allow(dead_code)]
     pub async fn fetch_semester_list(&mut self) -> Result<Vec<Semester>> {
         self.sso("aa_0010-oauth").await?;
         let url = "https://aps.ntut.edu.tw/course/tw/Select.jsp";
@@ -200,7 +199,6 @@ impl Client {
     }
 
     /// Fetches the course schedule for a specific semester from Select.jsp?format=-2... (aa_0010-oauth).
-    #[allow(dead_code)]
     pub async fn fetch_schedule_by_semester(
         &mut self,
         student_id: &str,
@@ -502,5 +500,4 @@ impl Client {
     }
 }
 
-#[allow(unused_imports)]
-pub use crate::api::models::{candidate_sems_from_date, date_to_semester, get_candidate_sems};
+pub use crate::api::models::get_candidate_sems;

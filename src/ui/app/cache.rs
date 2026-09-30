@@ -108,13 +108,6 @@ fn current_semester() -> String {
 }
 
 impl LocalCache {
-    #[allow(dead_code)]
-    pub fn save_json(&self) {
-        if let Ok(data) = serde_json::to_string_pretty(self) {
-            let _ = fs::write("cache.json", data);
-        }
-    }
-
     pub fn save_current_schedule(&self) {
         if let Ok(conn) = crate::db::init_default() {
             let current_sem = current_semester();

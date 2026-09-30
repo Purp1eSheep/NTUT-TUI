@@ -5,7 +5,7 @@ use rusqlite::{params, Connection};
 pub use crate::api::models::CalendarEvent;
 
 /// Creates the `calendar_events` table in SQLite if it does not already exist.
-#[allow(dead_code)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn create_table(conn: &Connection) -> Result<()> {
     conn.execute_batch(
         r#"
@@ -87,7 +87,7 @@ pub fn list_all_calendar_events(conn: &Connection) -> Result<Vec<CalendarEvent>>
 }
 
 /// Lists calendar events overlapping with the given datetime range [start, end].
-#[allow(dead_code)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn list_calendar_events_range(
     conn: &Connection,
     start: NaiveDateTime,

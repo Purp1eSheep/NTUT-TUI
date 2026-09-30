@@ -9,9 +9,10 @@ pub mod student_info;
 #[cfg(test)]
 mod tests;
 
-pub use classify::*;
-pub use grades::*;
-pub use istudy::*;
-pub use schedule::*;
-pub use sso::*;
-pub use student_info::*;
+pub use classify::{classify_course_category, classify_course_category_with_dept};
+pub use grades::parse_grades_html;
+pub use istudy::{parse_istudy_courses, parse_istudy_students};
+pub use schedule::{parse_past_schedule_html, parse_schedule_html, parse_semester_list};
+pub use sso::parse_sso_html;
+pub use student_info::parse_student_info_html;
+

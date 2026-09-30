@@ -82,14 +82,12 @@ pub struct CourseStudent {
     pub name: String,
 }
 
-#[allow(dead_code)]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 pub struct Semester {
     pub year: u32,
     pub term: u8,
 }
 
-#[allow(dead_code)]
 impl Semester {
     pub fn to_key(&self) -> String {
         format!("{}-{}", self.year, self.term)
@@ -230,7 +228,6 @@ pub struct CalendarEvent {
     pub creator_name: Option<String>,
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize)]
 pub struct RawCalendarEvent {
     pub id: Option<i64>,
@@ -249,6 +246,7 @@ pub struct RawCalendarEvent {
     #[serde(rename = "calContent")]
     pub cal_content: Option<String>,
     #[serde(rename = "ownerName")]
+    #[allow(dead_code)]
     pub owner_name: Option<String>,
     #[serde(rename = "creatorName")]
     pub creator_name: Option<String>,
