@@ -15,6 +15,8 @@ pub struct LocalCache {
     pub syllabuses: std::collections::HashMap<String, Vec<crate::api::models::CourseSyllabus>>,
     #[serde(default)]
     pub course_students: std::collections::HashMap<String, Vec<crate::api::models::CourseStudent>>,
+    #[serde(skip)]
+    pub student_fetch_errors: std::collections::HashMap<String, String>,
     #[serde(default)]
     pub calendar_events: Vec<crate::api::models::CalendarEvent>,
     pub last_updated: String,
@@ -64,6 +66,7 @@ impl LocalCache {
             student_info,
             syllabuses,
             course_students,
+            student_fetch_errors: std::collections::HashMap::new(),
             calendar_events,
             last_updated,
             language,
@@ -105,6 +108,7 @@ fn current_semester() -> String {
 }
 
 impl LocalCache {
+    #[allow(dead_code)]
     pub fn save_json(&self) {
         if let Ok(data) = serde_json::to_string_pretty(self) {
             let _ = fs::write("cache.json", data);
@@ -118,7 +122,6 @@ impl LocalCache {
                 let _ = crate::db::courses::upsert_courses(&conn, &current_sem, &self.schedule);
             }
         }
-        self.save_json();
     }
 
     pub fn save_past_schedule(&self, semester: &str) {
@@ -127,7 +130,6 @@ impl LocalCache {
         {
             let _ = crate::db::courses::upsert_courses(&conn, semester, courses);
         }
-        self.save_json();
     }
 
     pub fn save_grades(&self) {
@@ -136,7 +138,6 @@ impl LocalCache {
         {
             let _ = crate::db::grades::upsert_grades(&conn, &self.grades);
         }
-        self.save_json();
     }
 
     pub fn save_student_info(&self) {
@@ -146,7 +147,6 @@ impl LocalCache {
             let _ = crate::db::ranks::upsert_ranks(&conn, &info.ranks);
             let _ = crate::db::ranks::upsert_gpas(&conn, &info.gpas);
         }
-        self.save_json();
     }
 
     pub fn save_syllabus(&self, course_id: &str) {
@@ -156,7 +156,6 @@ impl LocalCache {
             let current_sem = current_semester();
             let _ = crate::db::courses::upsert_syllabus(&conn, &current_sem, course_id, syls);
         }
-        self.save_json();
     }
 
     pub fn save_students(&self, course_id: &str) {
@@ -165,7 +164,6 @@ impl LocalCache {
         {
             let _ = crate::db::courses::upsert_students(&conn, course_id, students);
         }
-        self.save_json();
     }
 
     pub fn save_calendar(&self) {
@@ -174,7 +172,6 @@ impl LocalCache {
         {
             let _ = crate::db::calendar::upsert_calendar_events(&conn, &self.calendar_events);
         }
-        self.save_json();
     }
 
     pub fn save_meta(&self) {
@@ -182,7 +179,6 @@ impl LocalCache {
             let _ = crate::db::meta::set_meta(&conn, "last_updated", &self.last_updated);
             let _ = crate::db::meta::set_meta(&conn, "language", self.language.code());
         }
-        self.save_json();
     }
 
 

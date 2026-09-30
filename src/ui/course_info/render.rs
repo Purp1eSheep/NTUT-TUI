@@ -13,6 +13,7 @@ pub(super) fn draw_course_info(
     course: &Course,
     syllabuses: Option<&Vec<CourseSyllabus>>,
     students: Option<&Vec<CourseStudent>>,
+    fetch_error: Option<&String>,
     active_tab: usize,
     scroll: usize,
 ) {
@@ -245,44 +246,70 @@ pub(super) fn draw_course_info(
 } else {
         // 3. Student Roster (iStudy)
         if let Some(stu_list) = students {
-            if stu_list.is_empty() {
+            let valid_students: Vec<&CourseStudent> = stu_list
+                .iter()
+                .filter(|s| {
+                    !s.id.is_empty()
+                        && s.id != "學員"
+                        && s.id != "istudyoaa"
+                        && s.id.chars().any(|c| c.is_ascii_digit())
+                })
+                .collect();
+
+            if valid_students.is_empty() {
                 lines.push(Line::from(Span::styled(
                     "  [ 查無修課名單或尚未從 iStudy 同步 ]",
                     Style::default().fg(Color::Yellow),
                 )));
             } else {
                 lines.push(Line::from(vec![
+                    Span::raw("  "),
                     Span::styled(
-                        format!("─── 全班修課名單 (共 {} 人) ───", stu_list.len()),
+                        format!("─── 全班修課名單 (共 {} 人) ───", valid_students.len()),
                         Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
                     ),
                 ]));
                 lines.push(Line::from(""));
 
-                let cols = if inner_area.width >= 75 { 3 } else { 2 };
-                for chunk in stu_list.chunks(cols) {
-                    let mut spans = Vec::new();
-                    for (i, s) in chunk.iter().enumerate() {
-                        let idx = stu_list.iter().position(|x| x.id == s.id).unwrap_or(0) + 1;
-                        spans.push(Span::styled(
-                            format!("{:>3}. ", idx),
+                lines.push(Line::from(vec![
+                    Span::raw("   "),
+                    Span::styled("序號   ", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
+                    Span::styled("學號          ", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
+                    Span::styled("姓名", Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
+                ]));
+                lines.push(Line::from(vec![
+                    Span::raw("   "),
+                    Span::styled("──────────────────────────────────────", Style::default().fg(Color::White)),
+                ]));
+
+                for (idx, s) in valid_students.iter().enumerate() {
+                    lines.push(Line::from(vec![
+                        Span::raw("   "),
+                        Span::styled(
+                            format!("{:>3}.   ", idx + 1),
                             Style::default().fg(Color::Yellow),
-                        ));
-                        spans.push(Span::styled(
-                            format!("{:<10} ", s.id),
+                        ),
+                        Span::styled(
+                            format!("{:<13} ", s.id),
                             Style::default().fg(Color::Cyan),
-                        ));
-                        spans.push(Span::styled(
-                            format!("{:<10}", s.name),
+                        ),
+                        Span::styled(
+                            &s.name,
                             Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
-                        ));
-                        if i + 1 < chunk.len() {
-                            spans.push(Span::raw("  "));
-                        }
-                    }
-                    lines.push(Line::from(spans));
+                        ),
+                    ]));
                 }
             }
+        } else if let Some(err_msg) = fetch_error {
+            lines.push(Line::from(Span::styled(
+                format!("  [ 同步修課名單失敗: {} ]", err_msg),
+                Style::default().fg(Color::LightRed),
+            )));
+            lines.push(Line::from(""));
+            lines.push(Line::from(Span::styled(
+                "  (可按 'r' 或 'u' 重新登入入口網站後更新資料)",
+                Style::default().fg(Color::Cyan),
+            )));
         } else if !course.id.is_empty() {
             lines.push(Line::from(Span::styled(
                 "  [ 正在向 iStudy 同步修課名單中... ]",

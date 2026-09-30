@@ -4,7 +4,6 @@ use reqwest::{
     Client as ReqwestClient,
     header::{HeaderMap, HeaderValue, USER_AGENT},
 };
-use chrono::Datelike;
 use serde_json::Value;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -17,6 +16,10 @@ impl Client {
     pub fn new() -> Result<Self> {
         let mut headers = HeaderMap::new();
         headers.insert(USER_AGENT, HeaderValue::from_static("Direk ios App"));
+        headers.insert(
+            "X-Client",
+            HeaderValue::from_static("f39e5855ffb05dd0030e6cdd6b7b27f45303aa96dd5439f5021171b714afd755"),
+        );
 
         let http_client = ReqwestClient::builder()
             .cookie_store(true)
@@ -65,7 +68,7 @@ impl Client {
         Ok(())
     }
 
-    pub async fn sso(&self, ap_ou: &str) -> Result<()> {
+    pub async fn sso(&mut self, ap_ou: &str) -> Result<()> {
         let sso_url = format!("https://app.ntut.edu.tw/ssoIndex.do?apOu={}", ap_ou);
 
         let res = self
@@ -76,7 +79,34 @@ impl Client {
             .await?;
         let body = res.text().await?;
 
-        let (action_url, form_data) = crate::api::parser::parse_sso_html(&body, &sso_url)?;
+        let parsed = crate::api::parser::parse_sso_html(&body, &sso_url);
+        let (mut action_url, form_data) = match parsed {
+            Ok(data) => data,
+            Err(e) => {
+                // If not logged in or session expired, attempt auto-reauthentication using stored credentials
+                if let Ok((id, pass)) = crate::auth::keyring::get_credentials() {
+                    if !id.is_empty() && !pass.is_empty() {
+                        self.login(&id, &pass).await?;
+                        let retry_res = self
+                            .http_client
+                            .get(&sso_url)
+                            .header("Referer", "https://app.ntut.edu.tw/")
+                            .send()
+                            .await?;
+                        let retry_body = retry_res.text().await?;
+                        crate::api::parser::parse_sso_html(&retry_body, &sso_url)?
+                    } else {
+                        return Err(e);
+                    }
+                } else {
+                    return Err(e);
+                }
+            }
+        };
+
+        if action_url.scheme() == "http" {
+            let _ = action_url.set_scheme("https");
+        }
 
         self.http_client
             .post(action_url)
@@ -90,7 +120,7 @@ impl Client {
 
     /// Fetches schedule (aa_030_oauth) then rank/GPA (aa_003_LB_oauth) in sequence.
     pub async fn fetch_schedule(
-        &self,
+        &mut self,
     ) -> Result<(
         Vec<crate::api::models::Course>,
         crate::api::models::StudentInfo,
@@ -141,7 +171,7 @@ impl Client {
 
     /// Fetches the list of past and available semesters from Select.jsp (aa_0010-oauth).
     #[allow(dead_code)]
-    pub async fn fetch_semester_list(&self) -> Result<Vec<Semester>> {
+    pub async fn fetch_semester_list(&mut self) -> Result<Vec<Semester>> {
         self.sso("aa_0010-oauth").await?;
         let url = "https://aps.ntut.edu.tw/course/tw/Select.jsp";
         let res = self
@@ -172,7 +202,7 @@ impl Client {
     /// Fetches the course schedule for a specific semester from Select.jsp?format=-2... (aa_0010-oauth).
     #[allow(dead_code)]
     pub async fn fetch_schedule_by_semester(
-        &self,
+        &mut self,
         student_id: &str,
         year: u32,
         term: u8,
@@ -213,7 +243,7 @@ impl Client {
         Ok(crate::api::parser::parse_past_schedule_html(&body))
     }
 
-    pub async fn fetch_grades(&self) -> Result<Vec<crate::api::models::SemesterGrades>> {
+    pub async fn fetch_grades(&mut self) -> Result<Vec<crate::api::models::SemesterGrades>> {
         let qry_url = "https://aps-stu.ntut.edu.tw/StuQuery/QryScore.jsp?format=-2";
         let referer = "https://aps-stu.ntut.edu.tw/StuQuery/QryScore.jsp";
 
@@ -352,7 +382,7 @@ impl Client {
 
     /// Fetches course enrolled students (修課名單) from iStudy (iSchool+).
     pub async fn fetch_course_students(
-        &self,
+        &mut self,
         course_number: &str,
     ) -> Result<Vec<crate::api::models::CourseStudent>> {
         let trimmed_num = course_number.trim();
@@ -360,7 +390,7 @@ impl Client {
             return Err(anyhow!("無效的課程編號"));
         }
 
-        // 1. Authenticate to iStudy via SSO
+        // 1. Authenticate to iStudy via SSO (auto-reauths if session expired)
         self.sso("ischool_plus_oauth").await?;
 
         // 2. Fetch course list navigation bar to map course_number -> internal_id
@@ -374,11 +404,18 @@ impl Client {
             .await?;
 
         let course_map = crate::api::parser::parse_istudy_courses(&sysbar_body);
-        let internal_id = course_map
+        let internal_id = match course_map
             .into_iter()
             .find(|(_, num)| num == trimmed_num)
             .map(|(id, _)| id)
-            .ok_or_else(|| anyhow!("iStudy 中未找到對應課號 [{}] 的課程", trimmed_num))?;
+        {
+            Some(id) => id,
+            None => {
+                // If course is not on iStudy (e.g. PE, military, off-semester),
+                // return an empty roster (matching tattoo behavior).
+                return Ok(Vec::new());
+            }
+        };
 
         // 3. Switch course context in iStudy
         let goto_url = "https://istudy.ntut.edu.tw/learn/goto_course.php";
@@ -465,128 +502,5 @@ impl Client {
     }
 }
 
-/// Converts a Western calendar year and month into the corresponding Taiwan ROC academic year and semester.
-///
-/// Taiwan university semesters:
-/// - Academic first semester ('1'): August to January (months 8..=12, and 1).
-///   For month 1, it belongs to the 1st semester of (year - 1911 - 1).
-/// - Academic second semester ('2'): February to July (months 2..=7), belonging to (year - 1911 - 1).
-pub fn date_to_semester(year: i32, month: u32) -> (String, String) {
-    let (roc_year, sem) = if (8..=12).contains(&month) {
-        (year - 1911, 1)
-    } else if month <= 1 {
-        (year - 1911 - 1, 1)
-    } else {
-        (year - 1911 - 1, 2)
-    };
-    (roc_year.to_string(), sem.to_string())
-}
-
-/// Generates `n` candidate semesters in descending order starting from the given Western year and month.
-pub fn candidate_sems_from_date(year: i32, month: u32, n: usize) -> Vec<(String, String)> {
-    if n == 0 {
-        return Vec::new();
-    }
-    let (cur_y_str, cur_s_str) = date_to_semester(year, month);
-    let mut roc_year: i32 = cur_y_str.parse().unwrap_or(year - 1911);
-    let mut sem: u32 = cur_s_str.parse().unwrap_or(1);
-    let mut candidates = Vec::with_capacity(n);
-    for _ in 0..n {
-        candidates.push((roc_year.to_string(), sem.to_string()));
-        if sem == 1 {
-            roc_year -= 1;
-            sem = 2;
-        } else {
-            sem = 1;
-        }
-    }
-    candidates
-}
-
-/// Dynamically calculates the current semester and previous semesters using `chrono::Local::now()`.
-pub fn get_candidate_sems(n: usize) -> Vec<(String, String)> {
-    let now = chrono::Local::now();
-    let year = now.year();
-    let month = now.month();
-    candidate_sems_from_date(year, month, n)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_date_to_semester() {
-        assert_eq!(date_to_semester(2024, 9), ("113".to_string(), "1".to_string()));
-        assert_eq!(date_to_semester(2025, 3), ("113".to_string(), "2".to_string()));
-        assert_eq!(date_to_semester(2026, 10), ("115".to_string(), "1".to_string()));
-        assert_eq!(date_to_semester(2025, 1), ("113".to_string(), "1".to_string()));
-        assert_eq!(date_to_semester(2025, 2), ("113".to_string(), "2".to_string()));
-        assert_eq!(date_to_semester(2025, 7), ("113".to_string(), "2".to_string()));
-        assert_eq!(date_to_semester(2025, 8), ("114".to_string(), "1".to_string()));
-        assert_eq!(date_to_semester(2025, 12), ("114".to_string(), "1".to_string()));
-    }
-
-    #[test]
-    fn test_candidate_sems_generation() {
-        // Oct 2026 -> 115/1, generating 5 semesters (matches previous hardcoded array)
-        let cands_2026 = candidate_sems_from_date(2026, 10, 5);
-        assert_eq!(
-            cands_2026,
-            vec![
-                ("115".to_string(), "1".to_string()),
-                ("114".to_string(), "2".to_string()),
-                ("114".to_string(), "1".to_string()),
-                ("113".to_string(), "2".to_string()),
-                ("113".to_string(), "1".to_string()),
-            ]
-        );
-
-        // March 2025 -> 113/2, generating 4 semesters
-        let cands_mar = candidate_sems_from_date(2025, 3, 4);
-        assert_eq!(
-            cands_mar,
-            vec![
-                ("113".to_string(), "2".to_string()),
-                ("113".to_string(), "1".to_string()),
-                ("112".to_string(), "2".to_string()),
-                ("112".to_string(), "1".to_string()),
-            ]
-        );
-
-        // Edge case: n = 0
-        assert_eq!(candidate_sems_from_date(2025, 3, 0), Vec::<(String, String)>::new());
-
-        // Edge case: n = 1
-        assert_eq!(
-            candidate_sems_from_date(2025, 1, 1),
-            vec![("113".to_string(), "1".to_string())]
-        );
-    }
-
-    #[test]
-    fn test_get_candidate_sems_live() {
-        let cands = get_candidate_sems(5);
-        assert_eq!(cands.len(), 5);
-
-        for (year_str, sem_str) in &cands {
-            let y: i32 = year_str.parse().expect("ROC year should be integer");
-            assert!(y > 100);
-            assert!(sem_str == "1" || sem_str == "2");
-        }
-
-        // Verify descending continuity
-        for pair in cands.windows(2) {
-            let (prev_y, prev_s): (i32, u32) = (pair[0].0.parse().unwrap(), pair[0].1.parse().unwrap());
-            let (next_y, next_s): (i32, u32) = (pair[1].0.parse().unwrap(), pair[1].1.parse().unwrap());
-
-            if prev_s == 2 {
-                assert_eq!(next_y, prev_y);
-                assert_eq!(next_s, 1);
-            } else {
-                assert_eq!(next_y, prev_y - 1);
-                assert_eq!(next_s, 2);
-            }
-        }
-    }
-}
+#[allow(unused_imports)]
+pub use crate::api::models::{candidate_sems_from_date, date_to_semester, get_candidate_sems};

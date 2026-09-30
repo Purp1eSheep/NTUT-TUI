@@ -255,12 +255,26 @@ pub fn upsert_students(
         params![course_id],
     )?;
 
-    for s in students {
+    if students.is_empty() {
         tx.execute(
             "INSERT INTO course_students (course_id, student_id, student_name)
-             VALUES (?1, ?2, ?3)",
-            params![course_id, &s.id, &s.name],
+             VALUES (?1, '', '')",
+            params![course_id],
         )?;
+    } else {
+        for s in students {
+            if !s.id.is_empty()
+                && s.id != "學員"
+                && s.id != "istudyoaa"
+                && s.id.chars().any(|c| c.is_ascii_digit())
+            {
+                tx.execute(
+                    "INSERT INTO course_students (course_id, student_id, student_name)
+                     VALUES (?1, ?2, ?3)",
+                    params![course_id, &s.id, &s.name],
+                )?;
+            }
+        }
     }
 
     tx.commit()?;
@@ -273,7 +287,7 @@ pub fn get_students(conn: &Connection, course_id: &str) -> Result<Vec<CourseStud
     let mut stmt = conn.prepare(
         "SELECT student_id, student_name
          FROM course_students
-         WHERE course_id = ?1
+         WHERE course_id = ?1 AND student_id != '' AND student_id != '學員' AND student_id != 'istudyoaa'
          ORDER BY id ASC",
     )?;
 
@@ -286,7 +300,10 @@ pub fn get_students(conn: &Connection, course_id: &str) -> Result<Vec<CourseStud
 
     let mut list = Vec::new();
     for r in rows {
-        list.push(r?);
+        let s = r?;
+        if s.id.chars().any(|c| c.is_ascii_digit()) {
+            list.push(s);
+        }
     }
     Ok(list)
 }
@@ -296,22 +313,24 @@ pub fn get_all_students(conn: &Connection) -> Result<HashMap<String, Vec<CourseS
     let mut stmt = conn.prepare(
         "SELECT course_id, student_id, student_name
          FROM course_students
+         WHERE student_id != '學員' AND student_id != 'istudyoaa'
          ORDER BY id ASC",
     )?;
 
+    let mut map: HashMap<String, Vec<CourseStudent>> = HashMap::new();
     let rows = stmt.query_map([], |row| {
         let cid: String = row.get(0)?;
-        let stu = CourseStudent {
-            id: row.get(1)?,
-            name: row.get(2)?,
-        };
-        Ok((cid, stu))
+        let sid: String = row.get(1)?;
+        let name: String = row.get(2)?;
+        Ok((cid, sid, name))
     })?;
 
-    let mut map: HashMap<String, Vec<CourseStudent>> = HashMap::new();
     for r in rows {
-        let (cid, stu) = r?;
-        map.entry(cid).or_default().push(stu);
+        let (cid, sid, name) = r?;
+        let list = map.entry(cid).or_default();
+        if !sid.is_empty() && sid != "學員" && sid != "istudyoaa" && sid.chars().any(|c| c.is_ascii_digit()) {
+            list.push(CourseStudent { id: sid, name });
+        }
     }
     Ok(map)
 }

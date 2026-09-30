@@ -78,12 +78,7 @@ impl App {
         );
 
         if self.is_fetching {
-            let loading_text = match self.cache.language {
-                Language::ZhTw => " 資料載入中...",
-                Language::EnUs => " Loading data...",
-            };
-            let body_content = format!(" {}\n\n{}", loading_text, self.fetch_logs.join("\n "));
-            f.render_widget(Paragraph::new(body_content), chunks[1]);
+            self.fetch_tracker.draw(f, chunks[1], self.cache.language);
         } else {
             match self.state {
                 AppState::Schedule => {

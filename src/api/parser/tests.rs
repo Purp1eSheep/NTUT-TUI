@@ -377,3 +377,59 @@
         assert_eq!(intern.instructor, "陳主任");
         assert_eq!(intern.course_type, "★");
     }
+
+    #[test]
+    fn test_parse_sso_html_https_enforcement() {
+        let html = r#"
+            <html>
+            <body>
+                <form name="ssoForm" action="http://istudy.ntut.edu.tw/learn/login.php" method="POST">
+                    <input type="hidden" name="token" value="xyz123" />
+                </form>
+            </body>
+            </html>
+        "#;
+        let (url, form_data) = parse_sso_html(html, "https://app.ntut.edu.tw/ssoIndex.do?apOu=ischool_plus_oauth").unwrap();
+        assert_eq!(url.scheme(), "https");
+        assert_eq!(url.as_str(), "https://istudy.ntut.edu.tw/learn/login.php");
+        assert_eq!(form_data, vec![("token".to_string(), "xyz123".to_string())]);
+    }
+
+    #[test]
+    fn test_parse_istudy_students_resilient() {
+        let html = r#"
+            <table class="data2">
+                <tbody>
+                    <tr><td>1</td><td>111360109 何承軒</td><td>90</td></tr>
+                    <tr><td>2</td><td>111592347 (王大同)</td><td>85</td></tr>
+                    <tr><td>3</td><td>istudyoaa (系統管理員)</td><td>0</td></tr>
+                </tbody>
+            </table>
+        "#;
+        let students = parse_istudy_students(html).unwrap();
+        assert_eq!(students.len(), 2);
+        assert_eq!(students[0].id, "111360109");
+        assert_eq!(students[0].name, "何承軒");
+        assert_eq!(students[1].id, "111592347");
+        assert_eq!(students[1].name, "王大同");
+    }
+
+    #[test]
+    fn test_parse_istudy_students_filters_header_row() {
+        let html = r#"
+            <table class="data2">
+                <tbody>
+                    <tr><td>名次</td><td>學員</td><td>成績</td></tr>
+                    <tr><td>1</td><td>111360109 (何承軒)</td><td>90</td></tr>
+                    <tr><td>2</td><td>111592347 (王大同)</td><td>85</td></tr>
+                    <tr><td>序號</td><td>學員 (姓名)</td><td>成績</td></tr>
+                </tbody>
+            </table>
+        "#;
+        let students = parse_istudy_students(html).unwrap();
+        assert_eq!(students.len(), 2);
+        assert_eq!(students[0].id, "111360109");
+        assert_eq!(students[0].name, "何承軒");
+        assert_eq!(students[1].id, "111592347");
+        assert_eq!(students[1].name, "王大同");
+    }

@@ -96,6 +96,128 @@ impl Semester {
     }
 }
 
+/// Converts a Western calendar year and month into the corresponding Taiwan ROC academic year and semester.
+///
+/// Taiwan university semesters:
+/// - Academic first semester ('1'): August to January (months 8..=12, and 1).
+///   For month 1, it belongs to the 1st semester of (year - 1911 - 1).
+/// - Academic second semester ('2'): February to July (months 2..=7), belonging to (year - 1911 - 1).
+pub fn date_to_semester(year: i32, month: u32) -> (String, String) {
+    let (roc_year, sem) = if (8..=12).contains(&month) {
+        (year - 1911, 1)
+    } else if month <= 1 {
+        (year - 1911 - 1, 1)
+    } else {
+        (year - 1911 - 1, 2)
+    };
+    (roc_year.to_string(), sem.to_string())
+}
+
+/// Generates `n` candidate semesters in descending order starting from the given Western year and month.
+pub fn candidate_sems_from_date(year: i32, month: u32, n: usize) -> Vec<(String, String)> {
+    if n == 0 {
+        return Vec::new();
+    }
+    let (cur_y_str, cur_s_str) = date_to_semester(year, month);
+    let mut roc_year: i32 = cur_y_str.parse().unwrap_or(year - 1911);
+    let mut sem: u32 = cur_s_str.parse().unwrap_or(1);
+    let mut candidates = Vec::with_capacity(n);
+    for _ in 0..n {
+        candidates.push((roc_year.to_string(), sem.to_string()));
+        if sem == 1 {
+            roc_year -= 1;
+            sem = 2;
+        } else {
+            sem = 1;
+        }
+    }
+    candidates
+}
+
+/// Dynamically calculates the current semester and previous semesters using `chrono::Local::now()`.
+pub fn get_candidate_sems(n: usize) -> Vec<(String, String)> {
+    use chrono::Datelike;
+    let now = chrono::Local::now();
+    let year = now.year();
+    let month = now.month();
+    candidate_sems_from_date(year, month, n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_date_to_semester() {
+        assert_eq!(date_to_semester(2024, 9), ("113".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 3), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2026, 10), ("115".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 1), ("113".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 2), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2025, 7), ("113".to_string(), "2".to_string()));
+        assert_eq!(date_to_semester(2025, 8), ("114".to_string(), "1".to_string()));
+        assert_eq!(date_to_semester(2025, 12), ("114".to_string(), "1".to_string()));
+    }
+
+    #[test]
+    fn test_candidate_sems_generation() {
+        let cands_2026 = candidate_sems_from_date(2026, 10, 5);
+        assert_eq!(
+            cands_2026,
+            vec![
+                ("115".to_string(), "1".to_string()),
+                ("114".to_string(), "2".to_string()),
+                ("114".to_string(), "1".to_string()),
+                ("113".to_string(), "2".to_string()),
+                ("113".to_string(), "1".to_string()),
+            ]
+        );
+
+        let cands_mar = candidate_sems_from_date(2025, 3, 4);
+        assert_eq!(
+            cands_mar,
+            vec![
+                ("113".to_string(), "2".to_string()),
+                ("113".to_string(), "1".to_string()),
+                ("112".to_string(), "2".to_string()),
+                ("112".to_string(), "1".to_string()),
+            ]
+        );
+
+        assert_eq!(candidate_sems_from_date(2025, 3, 0), Vec::<(String, String)>::new());
+
+        assert_eq!(
+            candidate_sems_from_date(2025, 1, 1),
+            vec![("113".to_string(), "1".to_string())]
+        );
+    }
+
+    #[test]
+    fn test_get_candidate_sems_live() {
+        let cands = get_candidate_sems(5);
+        assert_eq!(cands.len(), 5);
+
+        for (year_str, sem_str) in &cands {
+            let y: i32 = year_str.parse().expect("ROC year should be integer");
+            assert!(y > 100);
+            assert!(sem_str == "1" || sem_str == "2");
+        }
+
+        for pair in cands.windows(2) {
+            let (prev_y, prev_s): (i32, u32) = (pair[0].0.parse().unwrap(), pair[0].1.parse().unwrap());
+            let (next_y, next_s): (i32, u32) = (pair[1].0.parse().unwrap(), pair[1].1.parse().unwrap());
+
+            if prev_s == 2 {
+                assert_eq!(next_y, prev_y);
+                assert_eq!(next_s, 1);
+            } else {
+                assert_eq!(next_y, prev_y - 1);
+                assert_eq!(next_s, 2);
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct CalendarEvent {
     pub id: i64,

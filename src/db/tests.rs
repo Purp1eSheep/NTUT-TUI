@@ -490,4 +490,13 @@ fn test_students_upsert_and_get() {
 
     let all_map = get_all_students(&conn).expect("get all students");
     assert_eq!(all_map.get("352902").map(|v| v.len()), Some(2));
+
+    // Test upserting empty roster (e.g. course not on iStudy or 0 enrolled)
+    upsert_students(&conn, "999999", &[]).expect("upsert empty students");
+    let retrieved_empty = get_students(&conn, "999999").expect("get empty students");
+    assert_eq!(retrieved_empty.len(), 0);
+
+    let all_map_after_empty = get_all_students(&conn).expect("get all students after empty");
+    // Crucial: 999999 exists in map as empty Vec (distinguishing cached empty from unfetched None)
+    assert_eq!(all_map_after_empty.get("999999").map(|v| v.len()), Some(0));
 }

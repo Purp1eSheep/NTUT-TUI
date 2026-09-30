@@ -61,12 +61,14 @@ impl CourseInfoModel {
     pub fn draw(&mut self, f: &mut Frame, area: Rect, cache: &LocalCache) {
         let syls = cache.syllabuses.get(&self.course.id);
         let students = cache.course_students.get(&self.course.id);
+        let fetch_err = cache.student_fetch_errors.get(&self.course.id);
         render::draw_course_info(
             f,
             area,
             &self.course,
             syls,
             students,
+            fetch_err,
             self.active_tab,
             self.scroll,
         );
@@ -82,7 +84,7 @@ impl CourseInfoModel {
         active_tab: usize,
         scroll: usize,
     ) {
-        render::draw_course_info(f, area, course, syllabuses, students, active_tab, scroll);
+        render::draw_course_info(f, area, course, syllabuses, students, None, active_tab, scroll);
     }
 }
 
