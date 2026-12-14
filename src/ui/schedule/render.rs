@@ -22,11 +22,15 @@ impl ScheduleModel {
         if let Some(b) = ongoing {
             spans.push(Span::styled(
                 "● 進行中 ",
-                Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
                 format!("{} ", b.course.name.trim()),
-                Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::White)
+                    .add_modifier(Modifier::BOLD),
             ));
             let period_str = format!("第{}節", b.course.period.trim());
             let detail = if !b.course.location.trim().is_empty() {
@@ -38,7 +42,9 @@ impl ScheduleModel {
         } else {
             spans.push(Span::styled(
                 "● 目前無課",
-                Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
             ));
         }
 
@@ -48,11 +54,15 @@ impl ScheduleModel {
         if let Some((b, days_ahead)) = upcoming {
             spans.push(Span::styled(
                 "○ 下一堂 ",
-                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
                 format!("{} ", b.course.name.trim()),
-                Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::White)
+                    .add_modifier(Modifier::BOLD),
             ));
 
             let time_str = if let Some((start_t, _)) = b.time_range(active_periods) {
@@ -145,10 +155,7 @@ impl ScheduleModel {
         slots
     }
 
-    pub fn get_day_slot_constraints(
-        slots: &[Slot],
-        n_has_course: bool,
-    ) -> Vec<Constraint> {
+    pub fn get_day_slot_constraints(slots: &[Slot], n_has_course: bool) -> Vec<Constraint> {
         slots
             .iter()
             .map(|s| {
@@ -165,24 +172,42 @@ impl ScheduleModel {
         let schedule_preview = crate::ui::grades::calculate_schedule_credits(schedule);
         let mut spans = vec![Span::styled(
             " 課表",
-            Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
         )];
 
         if let Some(sem) = self.selected_semester() {
             spans.push(Span::styled(" [ ", Style::default().fg(Color::White)));
             spans.push(Span::styled(
                 "◀",
-                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
                 format!(" {} ", sem),
-                Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::White)
+                    .add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(
                 "▶",
-                Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
             ));
             spans.push(Span::styled(" ]", Style::default().fg(Color::White)));
+            if let Some(parsed) = crate::api::models::parse_semester_key(sem)
+                && parsed > crate::api::models::current_semester_struct()
+            {
+                spans.push(Span::styled(
+                    " (下學期)",
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD),
+                ));
+            }
         }
 
         if schedule_preview.total > 0.0 {
@@ -302,14 +327,16 @@ impl ScheduleModel {
         if self.cursor.1 < self.offset_y {
             self.offset_y = self.cursor.1;
         } else if selected_end_idx >= self.offset_y + visible_periods {
-            self.offset_y = selected_end_idx.saturating_sub(visible_periods).saturating_add(1);
+            self.offset_y = selected_end_idx
+                .saturating_sub(visible_periods)
+                .saturating_add(1);
         }
         if self.offset_y + visible_periods > full_active_periods.len() {
             self.offset_y = full_active_periods.len().saturating_sub(visible_periods);
         }
 
-        let active_periods = full_active_periods
-            [self.offset_y..std::cmp::min(self.offset_y + visible_periods, full_active_periods.len())]
+        let active_periods = full_active_periods[self.offset_y
+            ..std::cmp::min(self.offset_y + visible_periods, full_active_periods.len())]
             .to_vec();
 
         f.render_widget(schedule_block, area);
@@ -438,8 +465,7 @@ impl ScheduleModel {
                                     Color::Reset
                                 }),
                         ),
-                        Line::from(c.location.trim())
-                            .style(Style::default().fg(Color::Cyan)),
+                        Line::from(c.location.trim()).style(Style::default().fg(Color::Cyan)),
                     ];
                     f.render_widget(
                         Paragraph::new(text).alignment(ratatui::layout::Alignment::Center),
