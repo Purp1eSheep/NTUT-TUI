@@ -1,5 +1,5 @@
-use super::summary::{draw_footer_summary, draw_top_summary, fmt_category_credits};
-use super::{match_semester, AcademicModel};
+use super::summary::{draw_dashboard, draw_top_summary, fmt_category_credits};
+use super::{AcademicModel, match_semester};
 use crate::api::models::{SemesterGrades, SemesterRank};
 use crate::ui::app::LocalCache;
 use crate::ui::bold;
@@ -9,26 +9,21 @@ use crate::ui::grades::{
 };
 use crate::ui::settings::Language;
 use ratatui::{
+    Frame,
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::Span,
     widgets::{Block, BorderType, Borders, Cell, Paragraph, Row, Table},
-    Frame,
 };
 
-const COLUMN_WIDTHS: [Constraint; 12] = [
-    Constraint::Percentage(24),
-    Constraint::Percentage(5),
-    Constraint::Percentage(8),
-    Constraint::Percentage(5),
-    Constraint::Percentage(5),
-    Constraint::Percentage(5),
-    Constraint::Percentage(5),
-    Constraint::Percentage(5),
-    Constraint::Percentage(9),
-    Constraint::Percentage(10),
-    Constraint::Percentage(10),
-    Constraint::Percentage(9),
+const COLUMN_WIDTHS: [Constraint; 7] = [
+    Constraint::Percentage(26), // 學期
+    Constraint::Percentage(10), // 均分
+    Constraint::Percentage(12), // GPA
+    Constraint::Percentage(12), // 學分
+    Constraint::Percentage(12), // 班排
+    Constraint::Percentage(14), // 歷年班排
+    Constraint::Percentage(14), // 歷年系排
 ];
 
 fn draw_empty_state(f: &mut Frame, inner: Rect, cache: &LocalCache) {
@@ -60,15 +55,6 @@ fn build_preview_row(is_sel: bool, schedule_preview: &SemesterPreviewCredits) ->
         Cell::from(format!("{}本學期 (預覽)", prefix)).style(bold(Color::Yellow)),
         Cell::from(" --").style(Style::default().fg(Color::White)),
         Cell::from(" --").style(Style::default().fg(Color::White)),
-        Cell::from(format!(" +{:.0}", schedule_preview.general_required))
-            .style(bold(Color::Magenta)),
-        Cell::from(format!(" +{:.0}", schedule_preview.general_education))
-            .style(bold(Color::LightBlue)),
-        Cell::from(format!(" +{:.0}", schedule_preview.major_required))
-            .style(bold(Color::Cyan)),
-        Cell::from(format!(" +{:.0}", schedule_preview.major_elective)).style(bold(Color::Green)),
-        Cell::from(format!(" +{:.0}", schedule_preview.outside_elective))
-            .style(bold(Color::Yellow)),
         Cell::from(format!(" +{:.0}", schedule_preview.total)).style(bold(Color::Yellow)),
         Cell::from(" --").style(Style::default().fg(Color::White)),
         Cell::from(" --").style(Style::default().fg(Color::White)),
@@ -117,11 +103,6 @@ fn build_semester_row(
     let r = rank.unwrap_or(empty_rank);
     let cum_gpa = gpa.unwrap_or("--");
 
-    let gen_req_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| c.general_required);
-    let gen_edu_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| c.general_education);
-    let maj_req_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| c.major_required);
-    let maj_ele_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| c.major_elective);
-    let out_ele_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| c.outside_elective);
     let tot_cred_str = fmt_category_credits(sem_cat_opt.as_ref(), |c| {
         (c.total_passed(), c.total_taken())
     });
@@ -136,11 +117,6 @@ fn build_semester_row(
         Cell::from(format!("{}{}", prefix, sem_label)).style(name_style),
         Cell::from(format!(" {}", avg_str)).style(Style::default().fg(Color::White)),
         Cell::from(format!(" {}", cum_gpa)).style(bold(Color::White)),
-        Cell::from(format!(" {}", gen_req_str)).style(bold(Color::Magenta)),
-        Cell::from(format!(" {}", gen_edu_str)).style(bold(Color::LightBlue)),
-        Cell::from(format!(" {}", maj_req_str)).style(bold(Color::Cyan)),
-        Cell::from(format!(" {}", maj_ele_str)).style(bold(Color::Green)),
-        Cell::from(format!(" {}", out_ele_str)).style(bold(Color::Yellow)),
         Cell::from(format!(" {}", tot_cred_str)).style(bold(Color::Yellow)),
         Cell::from(format!(
             " {}",
@@ -237,13 +213,7 @@ fn build_academic_rows(
     let offset = if has_preview { 1 } else { 0 };
     for (i, (sg, rank, gpa)) in all_rows.into_iter().enumerate() {
         let is_sel = (i + offset) == selected_index;
-        rows.push(build_semester_row(
-            is_sel,
-            sg,
-            rank,
-            gpa,
-            &empty_rank,
-        ));
+        rows.push(build_semester_row(is_sel, sg, rank, gpa, &empty_rank));
     }
 
     rows
@@ -279,38 +249,46 @@ impl AcademicModel {
 
         let schedule_preview = calculate_schedule_credits(&cache.schedule);
         let has_preview = schedule_preview.total > 0.0;
-        let summary_height = if has_preview { 3 } else { 2 };
+        let summary_height = if has_preview { 4 } else { 3 };
 
-        let footer_lines = if has_preview { 2 } else { 1 };
-        let footer_height = if inner.height >= summary_height + footer_lines + 3 {
-            footer_lines + 1
+        // We only show dashboard if there is enough vertical space
+        let show_dashboard = inner.height >= (summary_height + 8);
+        let dashboard_height = if show_dashboard {
+            (inner.height - summary_height - 4).clamp(6, 10)
         } else {
             0
         };
 
-        let constraints = if footer_height > 0 {
+        let constraints = if show_dashboard {
             vec![
+                Constraint::Length(dashboard_height),
                 Constraint::Length(summary_height),
                 Constraint::Min(0),
-                Constraint::Length(footer_height),
             ]
         } else {
-            vec![
-                Constraint::Length(summary_height),
-                Constraint::Min(0),
-            ]
+            vec![Constraint::Length(summary_height), Constraint::Min(0)]
         };
 
-        // Layout: top summary + body table (+ bottom footer)
+        // Layout: dashboard (optional) + top summary + body table
         let chunks = Layout::default()
             .direction(Direction::Vertical)
             .constraints(constraints)
             .split(inner);
 
+        let (dashboard_chunk, summary_chunk, body) = if show_dashboard {
+            (Some(chunks[0]), chunks[1], chunks[2])
+        } else {
+            (None, chunks[0], chunks[1])
+        };
+
+        if let Some(c) = dashboard_chunk {
+            draw_dashboard(f, c, cache);
+        }
+
         // ── Top summary ──────────────────────────────────────────────────────
         draw_top_summary(
             f,
-            chunks[0],
+            summary_chunk,
             cache,
             &schedule_preview,
             has_preview,
@@ -318,13 +296,18 @@ impl AcademicModel {
         );
 
         // ── Body table ───────────────────────────────────────────────────────
-        let body = chunks[1];
         let header = match cache.language {
             Language::ZhTw => Row::new(vec![
-                "   學期", "均分", "GPA", "△校必", "◇通識", "▲專必", "★專選", "☆系外", "學分", "班排", "歷年班排", "歷年系排",
+                "   學期",
+                "均分",
+                "GPA",
+                "學分",
+                "班排",
+                "歷年班排",
+                "歷年系排",
             ]),
             Language::EnUs => Row::new(vec![
-                "   Sem", "Avg", "GPA", "Req", "Gen", "Maj", "Ele", "Out", "Credits", "Rank", "CumClass", "CumDept",
+                "   Sem", "Avg", "GPA", "Credits", "Rank", "CumClass", "CumDept",
             ]),
         }
         .style(bold(Color::Cyan))
@@ -349,25 +332,13 @@ impl AcademicModel {
         if self.selected_index < self.scroll {
             self.scroll = self.selected_index;
         } else if self.selected_index >= self.scroll + visible {
-            self.scroll = self.selected_index.saturating_sub(visible.saturating_sub(1));
+            self.scroll = self
+                .selected_index
+                .saturating_sub(visible.saturating_sub(1));
         }
 
         let display_rows: Vec<Row> = rows.into_iter().skip(self.scroll).collect();
         let table = Table::new(display_rows, COLUMN_WIDTHS).header(header);
         f.render_widget(table, body);
-
-        // ── Footer summary ───────────────────────────────────────────────────
-        if footer_height > 0 && chunks.len() > 2 {
-            draw_footer_summary(
-                f,
-                chunks[2],
-                cache,
-                has_preview,
-                &schedule_preview,
-                &COLUMN_WIDTHS,
-                inner.width,
-                footer_lines,
-            );
-        }
     }
 }

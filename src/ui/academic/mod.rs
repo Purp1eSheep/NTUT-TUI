@@ -2,8 +2,8 @@ use crate::ui::app::LocalCache;
 use crate::ui::grades::calculate_schedule_credits;
 use crate::ui::submodel::SubModel;
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::layout::Rect;
 use ratatui::Frame;
+use ratatui::layout::Rect;
 
 mod render;
 mod summary;
@@ -23,13 +23,22 @@ impl AcademicModel {
         } else {
             0
         };
-        cache.grades.len().max(
-            cache
-                .student_info
-                .as_ref()
-                .map(|i| i.ranks.len().max(i.gpas.len()))
-                .unwrap_or(0),
-        ) + has_preview
+        let extra_ranks = cache
+            .student_info
+            .as_ref()
+            .map(|info| {
+                info.ranks
+                    .iter()
+                    .filter(|r| {
+                        !cache
+                            .grades
+                            .iter()
+                            .any(|sg| match_semester(&sg.semester, &r.semester))
+                    })
+                    .count()
+            })
+            .unwrap_or(0);
+        cache.grades.len() + extra_ranks + has_preview
     }
 
     pub fn select_next(&mut self, total: usize) {
@@ -57,6 +66,20 @@ impl AcademicModel {
             | KeyCode::Char('K')
             | KeyCode::Char('w')
             | KeyCode::Char('W') => self.select_prev(total),
+            KeyCode::PageDown => {
+                if total > 0 {
+                    self.selected_index = (self.selected_index + 10).min(total - 1);
+                }
+            }
+            KeyCode::PageUp => {
+                self.selected_index = self.selected_index.saturating_sub(10);
+            }
+            KeyCode::Home | KeyCode::Char('g') => {
+                self.selected_index = 0;
+            }
+            KeyCode::End | KeyCode::Char('G') if total > 0 => {
+                self.selected_index = total - 1;
+            }
             _ => {}
         }
     }
