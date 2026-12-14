@@ -1,6 +1,6 @@
 use anyhow::Result;
 use chrono::NaiveDateTime;
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 
 pub use crate::api::models::CalendarEvent;
 
@@ -241,18 +241,21 @@ mod tests {
         upsert_calendar_events(&conn, &[e1.clone(), e2.clone(), e3.clone()]).unwrap();
 
         // Range covering only e2
-        let res = list_calendar_events_range(&conn, dt(2026, 9, 8, 0, 0), dt(2026, 9, 12, 0, 0)).unwrap();
+        let res =
+            list_calendar_events_range(&conn, dt(2026, 9, 8, 0, 0), dt(2026, 9, 12, 0, 0)).unwrap();
         assert_eq!(res.len(), 1);
         assert_eq!(res[0].id, 102);
 
         // Range covering e2 and e3
-        let res2 = list_calendar_events_range(&conn, dt(2026, 9, 14, 0, 0), dt(2026, 9, 21, 0, 0)).unwrap();
+        let res2 = list_calendar_events_range(&conn, dt(2026, 9, 14, 0, 0), dt(2026, 9, 21, 0, 0))
+            .unwrap();
         assert_eq!(res2.len(), 2);
         assert_eq!(res2[0].id, 102);
         assert_eq!(res2[1].id, 103);
 
         // Out of range
-        let res3 = list_calendar_events_range(&conn, dt(2026, 10, 1, 0, 0), dt(2026, 10, 5, 0, 0)).unwrap();
+        let res3 = list_calendar_events_range(&conn, dt(2026, 10, 1, 0, 0), dt(2026, 10, 5, 0, 0))
+            .unwrap();
         assert!(res3.is_empty());
     }
 }

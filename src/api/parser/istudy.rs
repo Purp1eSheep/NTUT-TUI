@@ -36,7 +36,8 @@ pub fn parse_istudy_courses(html: &str) -> Vec<(String, String)> {
 /// Extracts student ID and student name, filtering out header rows ("學員", "名次") and system accounts.
 pub fn parse_istudy_students(html: &str) -> Result<Vec<CourseStudent>> {
     let document = Html::parse_document(html);
-    let tr_selector = Selector::parse(".content .data2 tbody tr, table.data2 tbody tr, table.data2 tr").unwrap();
+    let tr_selector =
+        Selector::parse(".content .data2 tbody tr, table.data2 tbody tr, table.data2 tr").unwrap();
     let td_selector = Selector::parse("td").unwrap();
     let mut students = Vec::new();
 
@@ -47,7 +48,8 @@ pub fn parse_istudy_students(html: &str) -> Result<Vec<CourseStudent>> {
             let col0 = tds[0].text().collect::<Vec<_>>().join(" ");
             let col0 = col0.trim();
             // Filter header rows where first column is "名次", "Rank", "序號", "#"
-            if col0 == "名次" || col0.eq_ignore_ascii_case("rank") || col0 == "序號" || col0 == "#" {
+            if col0 == "名次" || col0.eq_ignore_ascii_case("rank") || col0 == "序號" || col0 == "#"
+            {
                 continue;
             }
 
@@ -66,7 +68,11 @@ pub fn parse_istudy_students(html: &str) -> Result<Vec<CourseStudent>> {
             let (id, name) = if let Some(paren_idx) = text.find('(') {
                 (
                     text[..paren_idx].trim().to_string(),
-                    text[paren_idx + 1..].trim().trim_end_matches(')').trim().to_string(),
+                    text[paren_idx + 1..]
+                        .trim()
+                        .trim_end_matches(')')
+                        .trim()
+                        .to_string(),
                 )
             } else {
                 let parts: Vec<&str> = text.split_whitespace().collect();
@@ -95,7 +101,10 @@ pub fn parse_istudy_students(html: &str) -> Result<Vec<CourseStudent>> {
                 continue;
             }
 
-            if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            if !id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
                 continue;
             }
 

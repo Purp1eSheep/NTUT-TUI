@@ -1,6 +1,6 @@
-use ratatui::Frame;
-use crossterm::event::KeyEvent;
 use crate::ui::app::LocalCache;
+use crossterm::event::KeyEvent;
+use ratatui::Frame;
 
 pub trait SubModel {
     fn update(&mut self, key: KeyEvent, cache: &LocalCache);

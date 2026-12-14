@@ -171,7 +171,10 @@ impl GradesModel {
                         "☆" => Color::Yellow,    // 系外選修
                         _ => Color::White,
                     };
-                    (format!("{} {}", g.category_symbol, g.required_elective), color)
+                    (
+                        format!("{} {}", g.category_symbol, g.required_elective),
+                        color,
+                    )
                 } else {
                     let color = match g.required_elective.trim() {
                         "必" => Color::Cyan,
@@ -182,21 +185,27 @@ impl GradesModel {
                     (format!(" {}", g.required_elective), color)
                 };
 
-                let type_credit_spans = match (type_text.trim().is_empty(), g.credits.trim().is_empty()) {
-                    (false, false) => vec![
-                        Span::styled(format!(" {}", type_text.trim()), bold(type_color)),
-                        Span::styled(format!(" ({})", g.credits.trim()), Style::default().fg(Color::White)),
-                    ],
-                    (false, true) => vec![
-                        Span::styled(format!(" {}", type_text.trim()), bold(type_color)),
-                    ],
-                    (true, false) => vec![
-                        Span::styled(format!(" ({})", g.credits.trim()), Style::default().fg(Color::White)),
-                    ],
-                    (true, true) => vec![
-                        Span::styled(" --", Style::default().fg(Color::White)),
-                    ],
-                };
+                let type_credit_spans =
+                    match (type_text.trim().is_empty(), g.credits.trim().is_empty()) {
+                        (false, false) => vec![
+                            Span::styled(format!(" {}", type_text.trim()), bold(type_color)),
+                            Span::styled(
+                                format!(" ({})", g.credits.trim()),
+                                Style::default().fg(Color::White),
+                            ),
+                        ],
+                        (false, true) => vec![Span::styled(
+                            format!(" {}", type_text.trim()),
+                            bold(type_color),
+                        )],
+                        (true, false) => vec![Span::styled(
+                            format!(" ({})", g.credits.trim()),
+                            Style::default().fg(Color::White),
+                        )],
+                        (true, true) => {
+                            vec![Span::styled(" --", Style::default().fg(Color::White))]
+                        }
+                    };
 
                 let (score_text, score_color, status_text) = grade_display(&g.score);
 
@@ -207,11 +216,8 @@ impl GradesModel {
                 };
 
                 let row = Row::new(vec![
-                    Cell::from(format!("{}{}", prefix, g.name)).style(
-                        Style::default()
-                            .fg(name_color)
-                            .add_modifier(name_modifier),
-                    ),
+                    Cell::from(format!("{}{}", prefix, g.name))
+                        .style(Style::default().fg(name_color).add_modifier(name_modifier)),
                     Cell::from(Line::from(type_credit_spans)),
                     Cell::from(format!(" {}", score_text)).style(bold(score_color)),
                     Cell::from(format!(" {}", status_text)).style(bold(score_color)),

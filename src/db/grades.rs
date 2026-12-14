@@ -7,7 +7,10 @@ use crate::api::models::{Grade, SemesterGrades};
 pub fn upsert_grades(conn: &Connection, semester_grades: &[SemesterGrades]) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
     for sg in semester_grades {
-        tx.execute("DELETE FROM grades WHERE semester = ?1", params![&sg.semester])?;
+        tx.execute(
+            "DELETE FROM grades WHERE semester = ?1",
+            params![&sg.semester],
+        )?;
         for g in &sg.grades {
             tx.execute(
                 "INSERT INTO grades (

@@ -1,9 +1,8 @@
-
-use std::collections::{BTreeMap, HashSet};
-use std::path::{Path, PathBuf};
-use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Weekday};
 use crate::api::models::Course;
 use crate::ui::schedule::{period_includes, period_time_range};
+use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Weekday};
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
 
 /// Parses a semester label (e.g. "113-1", "113-2", "1131", "113下")
 /// into Gregorian academic year and semester (1 or 2).
@@ -11,14 +10,21 @@ pub fn parse_semester_label(label: &str) -> (i32, u32) {
     let re = regex::Regex::new(r"(\d{2,4})[^\d]*?([12上下])").unwrap();
     if let Some(caps) = re.captures(label) {
         let yr: i32 = caps[1].parse().unwrap_or(113);
-        let sem = if &caps[2] == "2" || &caps[2] == "下" { 2 } else { 1 };
+        let sem = if &caps[2] == "2" || &caps[2] == "下" {
+            2
+        } else {
+            1
+        };
         return (if yr < 1000 { yr + 1911 } else { yr }, sem);
     }
     let digits: String = label.chars().filter(|c| c.is_ascii_digit()).collect();
     if digits.len() == 4 {
         let yr: i32 = digits[..3].parse().unwrap_or(113);
         let sem: u32 = digits[3..].parse().unwrap_or(1);
-        return (if yr < 1000 { yr + 1911 } else { yr }, if sem == 2 { 2 } else { 1 });
+        return (
+            if yr < 1000 { yr + 1911 } else { yr },
+            if sem == 2 { 2 } else { 1 },
+        );
     }
     if digits.len() == 3 {
         let yr: i32 = digits.parse().unwrap_or(113);
@@ -34,9 +40,11 @@ pub fn resolve_semester_start(semester_label: &str, sem_start: Option<NaiveDate>
     }
     let (greg_year, sem) = parse_semester_label(semester_label);
     let target = if sem == 1 {
-        NaiveDate::from_ymd_opt(greg_year, 9, 11).unwrap_or(NaiveDate::from_ymd_opt(2024, 9, 11).unwrap())
+        NaiveDate::from_ymd_opt(greg_year, 9, 11)
+            .unwrap_or(NaiveDate::from_ymd_opt(2024, 9, 11).unwrap())
     } else {
-        NaiveDate::from_ymd_opt(greg_year + 1, 2, 16).unwrap_or(NaiveDate::from_ymd_opt(2025, 2, 16).unwrap())
+        NaiveDate::from_ymd_opt(greg_year + 1, 2, 16)
+            .unwrap_or(NaiveDate::from_ymd_opt(2025, 2, 16).unwrap())
     };
     target - chrono::Duration::days(target.weekday().num_days_from_monday() as i64)
 }
@@ -44,14 +52,23 @@ pub fn resolve_semester_start(semester_label: &str, sem_start: Option<NaiveDate>
 /// Parses weekday string (e.g. "星期一", "週一", "一", "Mon") into a Chrono Weekday.
 pub fn parse_weekday(day: &str) -> Option<Weekday> {
     let d = day.trim();
-    if d.contains('一') || d.eq_ignore_ascii_case("mon") { Some(Weekday::Mon) }
-    else if d.contains('二') || d.eq_ignore_ascii_case("tue") { Some(Weekday::Tue) }
-    else if d.contains('三') || d.eq_ignore_ascii_case("wed") { Some(Weekday::Wed) }
-    else if d.contains('四') || d.eq_ignore_ascii_case("thu") { Some(Weekday::Thu) }
-    else if d.contains('五') || d.eq_ignore_ascii_case("fri") { Some(Weekday::Fri) }
-    else if d.contains('六') || d.eq_ignore_ascii_case("sat") { Some(Weekday::Sat) }
-    else if d.contains('日') || d.contains('天') || d.eq_ignore_ascii_case("sun") { Some(Weekday::Sun) }
-    else { None }
+    if d.contains('一') || d.eq_ignore_ascii_case("mon") {
+        Some(Weekday::Mon)
+    } else if d.contains('二') || d.eq_ignore_ascii_case("tue") {
+        Some(Weekday::Tue)
+    } else if d.contains('三') || d.eq_ignore_ascii_case("wed") {
+        Some(Weekday::Wed)
+    } else if d.contains('四') || d.eq_ignore_ascii_case("thu") {
+        Some(Weekday::Thu)
+    } else if d.contains('五') || d.eq_ignore_ascii_case("fri") {
+        Some(Weekday::Fri)
+    } else if d.contains('六') || d.eq_ignore_ascii_case("sat") {
+        Some(Weekday::Sat)
+    } else if d.contains('日') || d.contains('天') || d.eq_ignore_ascii_case("sun") {
+        Some(Weekday::Sun)
+    } else {
+        None
+    }
 }
 
 /// Parses period string like "5~6", "2", "1, 2" into (start_time, end_time) pairs.
@@ -59,7 +76,9 @@ pub fn parse_course_time_ranges(period_str: &str) -> Vec<(NaiveTime, NaiveTime)>
     let mut ranges = Vec::new();
     for part in period_str.split(&[',', ' ', ';'][..]) {
         let part = part.trim();
-        if part.is_empty() { continue; }
+        if part.is_empty() {
+            continue;
+        }
         if let Some((start_p, end_p)) = part.split_once('~') {
             if let (Some((start_time, _)), Some((_, end_time))) = (
                 period_time_range(start_p.trim()),
@@ -99,13 +118,22 @@ pub fn export_ics(
 
     let sem_monday = resolve_semester_start(semester_label, sem_start);
     let dtstamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
-    let sem_clean: String = semester_label.chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
+    let sem_clean: String = semester_label
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '-')
+        .collect();
 
     for (c_idx, c) in schedule.iter().enumerate() {
-        if c.name.trim().is_empty() { continue; }
-        let Some(weekday) = parse_weekday(&c.day) else { continue; };
+        if c.name.trim().is_empty() {
+            continue;
+        }
+        let Some(weekday) = parse_weekday(&c.day) else {
+            continue;
+        };
         let ranges = parse_course_time_ranges(&c.period);
-        if ranges.is_empty() { continue; }
+        if ranges.is_empty() {
+            continue;
+        }
 
         let day_offset = weekday.num_days_from_monday();
         let event_date = sem_monday + chrono::Duration::days(day_offset as i64);
@@ -121,13 +149,19 @@ pub fn export_ics(
             let dtend = NaiveDateTime::new(event_date, end_time);
             let uid = format!(
                 "ntut-{}-{}-{}-{}-{}@ntut-tui",
-                sem_clean, id_clean, day_offset, start_time.format("%H%M"), r_idx
+                sem_clean,
+                id_clean,
+                day_offset,
+                start_time.format("%H%M"),
+                r_idx
             );
 
             let desc = format!(
                 "課號: {}\\n教師: {}\\n學分: {}\\n修別: {}",
-                ics_escape(&c.id), ics_escape(&c.instructor),
-                ics_escape(&c.credit), ics_escape(&c.course_type),
+                ics_escape(&c.id),
+                ics_escape(&c.instructor),
+                ics_escape(&c.credit),
+                ics_escape(&c.course_type),
             );
 
             ics.push_str(&format!(
@@ -147,13 +181,23 @@ pub fn export_ics(
 /// East Asian Width character width calculator.
 fn char_width(c: char) -> usize {
     let u = c as u32;
-    if u < 0x20 || (0x7F..=0x9F).contains(&u) { 0 }
-    else if (0x20..=0x7E).contains(&u) { 1 }
-    else if (0x1100..=0x115F).contains(&u) || (0x2E80..=0xA4CF).contains(&u)
-        || (0xAC00..=0xD7A3).contains(&u) || (0xF900..=0xFAFF).contains(&u)
-        || (0xFE10..=0xFE6F).contains(&u) || (0xFF00..=0xFF60).contains(&u)
-        || (0xFFE0..=0xFFE6).contains(&u) || (0x20000..=0x3FFFD).contains(&u) { 2 }
-    else { 1 }
+    if u < 0x20 || (0x7F..=0x9F).contains(&u) {
+        0
+    } else if (0x20..=0x7E).contains(&u) {
+        1
+    } else if (0x1100..=0x115F).contains(&u)
+        || (0x2E80..=0xA4CF).contains(&u)
+        || (0xAC00..=0xD7A3).contains(&u)
+        || (0xF900..=0xFAFF).contains(&u)
+        || (0xFE10..=0xFE6F).contains(&u)
+        || (0xFF00..=0xFF60).contains(&u)
+        || (0xFFE0..=0xFFE6).contains(&u)
+        || (0x20000..=0x3FFFD).contains(&u)
+    {
+        2
+    } else {
+        1
+    }
 }
 
 fn str_width(s: &str) -> usize {
@@ -162,50 +206,95 @@ fn str_width(s: &str) -> usize {
 
 fn truncate_to_width(s: &str, max_w: usize) -> String {
     let mut res = String::new();
-    let (mut w, limit) = (0, if str_width(s) > max_w { max_w.saturating_sub(2) } else { max_w });
+    let (mut w, limit) = (
+        0,
+        if str_width(s) > max_w {
+            max_w.saturating_sub(2)
+        } else {
+            max_w
+        },
+    );
     for c in s.chars() {
         let cw = char_width(c);
-        if w + cw > limit { break; }
+        if w + cw > limit {
+            break;
+        }
         res.push(c);
         w += cw;
     }
-    if str_width(s) > max_w { res.push_str(".."); }
+    if str_width(s) > max_w {
+        res.push_str("..");
+    }
     res
 }
 
 fn pad_center(s: &str, target_width: usize) -> String {
     let truncated = truncate_to_width(s, target_width);
     let w = str_width(&truncated);
-    if w >= target_width { return truncated; }
+    if w >= target_width {
+        return truncated;
+    }
     let total_pad = target_width - w;
     let left_pad = total_pad / 2;
     let right_pad = total_pad - left_pad;
-    format!("{}{}{}", " ".repeat(left_pad), truncated, " ".repeat(right_pad))
+    format!(
+        "{}{}{}",
+        " ".repeat(left_pad),
+        truncated,
+        " ".repeat(right_pad)
+    )
 }
 
 fn period_time_str(period: &str) -> &'static str {
     match period {
-        "1" => "08:10-09:00", "2" => "09:10-10:00", "3" => "10:10-11:00",
-        "4" => "11:10-12:00", "N" => "12:10-13:00", "5" => "13:10-14:00",
-        "6" => "14:10-15:00", "7" => "15:10-16:00", "8" => "16:10-17:00",
-        "9" => "17:10-18:00", "A" => "18:25-19:15", "B" => "19:20-20:10",
-        "C" => "20:15-21:05", "D" => "21:10-22:00", _ => "",
+        "1" => "08:10-09:00",
+        "2" => "09:10-10:00",
+        "3" => "10:10-11:00",
+        "4" => "11:10-12:00",
+        "N" => "12:10-13:00",
+        "5" => "13:10-14:00",
+        "6" => "14:10-15:00",
+        "7" => "15:10-16:00",
+        "8" => "16:10-17:00",
+        "9" => "17:10-18:00",
+        "A" => "18:25-19:15",
+        "B" => "19:20-20:10",
+        "C" => "20:15-21:05",
+        "D" => "21:10-22:00",
+        _ => "",
     }
 }
 
 fn normalize_category(raw: &str) -> String {
     let t = raw.trim();
-    if t.contains('▲') || t.contains("專業必修") { "▲ 專業必修".into() }
-    else if t.contains('★') || t.contains("專業選修") { "★ 專業選修".into() }
-    else if t.contains('△') || t.contains("校訂必修") { "△ 校訂必修".into() }
-    else if t.contains('◇') || t.contains("博雅") || t.contains("通識") { "◇ 博雅通識".into() }
-    else if t.contains('☆') || t.contains("系外") { "☆ 系外選修".into() }
-    else if t.contains('○') { "○ 必修".into() }
-    else if t.is_empty() { "未分類".into() }
-    else { t.to_string() }
+    if t.contains('▲') || t.contains("專業必修") {
+        "▲ 專業必修".into()
+    } else if t.contains('★') || t.contains("專業選修") {
+        "★ 專業選修".into()
+    } else if t.contains('△') || t.contains("校訂必修") {
+        "△ 校訂必修".into()
+    } else if t.contains('◇') || t.contains("博雅") || t.contains("通識") {
+        "◇ 博雅通識".into()
+    } else if t.contains('☆') || t.contains("系外") {
+        "☆ 系外選修".into()
+    } else if t.contains('○') {
+        "○ 必修".into()
+    } else if t.is_empty() {
+        "未分類".into()
+    } else {
+        t.to_string()
+    }
 }
 
-fn push_border(out: &mut String, left: char, cross: char, right: char, col0_w: usize, day_col_w: usize, day_count: usize) {
+fn push_border(
+    out: &mut String,
+    left: char,
+    cross: char,
+    right: char,
+    col0_w: usize,
+    day_col_w: usize,
+    day_count: usize,
+) {
     out.push(left);
     out.push_str(&"─".repeat(col0_w));
     for _ in 0..day_count {
@@ -225,21 +314,41 @@ pub fn export_ascii(schedule: &[Course], semester_label: &str) -> String {
     let has_sun = schedule.iter().any(|c| c.day == "星期日" || c.day == "日");
 
     let mut active_days = vec![
-        ("一", "星期一"), ("二", "星期二"), ("三", "星期三"), ("四", "星期四"), ("五", "星期五"),
+        ("一", "星期一"),
+        ("二", "星期二"),
+        ("三", "星期三"),
+        ("四", "星期四"),
+        ("五", "星期五"),
     ];
-    if has_sat { active_days.push(("六", "星期六")); }
-    if has_sun { active_days.push(("日", "星期日")); }
+    if has_sat {
+        active_days.push(("六", "星期六"));
+    }
+    if has_sun {
+        active_days.push(("日", "星期日"));
+    }
 
     let mut active_periods = vec!["1", "2", "3", "4", "N", "5", "6", "7", "8", "9"];
     let night_periods = ["A", "B", "C", "D"];
-    let max_night_idx = night_periods.iter().rposition(|&p| schedule.iter().any(|c| period_includes(&c.period, p)));
+    let max_night_idx = night_periods
+        .iter()
+        .rposition(|&p| schedule.iter().any(|c| period_includes(&c.period, p)));
     if let Some(idx) = max_night_idx {
-        for &p in &night_periods[..=idx] { active_periods.push(p); }
+        for &p in &night_periods[..=idx] {
+            active_periods.push(p);
+        }
     }
 
     let (col0_w, day_col_w) = (13, 14);
 
-    push_border(&mut out, '┌', '┬', '┐', col0_w, day_col_w, active_days.len());
+    push_border(
+        &mut out,
+        '┌',
+        '┬',
+        '┐',
+        col0_w,
+        day_col_w,
+        active_days.len(),
+    );
 
     // Header row
     out.push('│');
@@ -250,7 +359,15 @@ pub fn export_ascii(schedule: &[Course], semester_label: &str) -> String {
     }
     out.push_str("│\n");
 
-    push_border(&mut out, '├', '┼', '┤', col0_w, day_col_w, active_days.len());
+    push_border(
+        &mut out,
+        '├',
+        '┼',
+        '┤',
+        col0_w,
+        day_col_w,
+        active_days.len(),
+    );
 
     // Body rows
     for (p_idx, &period) in active_periods.iter().enumerate() {
@@ -261,8 +378,13 @@ pub fn export_ascii(schedule: &[Course], semester_label: &str) -> String {
         out.push_str(&pad_center(period, col0_w));
         for (d_short, d_full) in &active_days {
             out.push('│');
-            let course = schedule.iter().find(|c| (c.day == *d_full || c.day == *d_short) && period_includes(&c.period, period));
-            out.push_str(&pad_center(course.map(|c| c.name.trim()).unwrap_or(""), day_col_w));
+            let course = schedule.iter().find(|c| {
+                (c.day == *d_full || c.day == *d_short) && period_includes(&c.period, period)
+            });
+            out.push_str(&pad_center(
+                course.map(|c| c.name.trim()).unwrap_or(""),
+                day_col_w,
+            ));
         }
         out.push_str("│\n");
 
@@ -271,22 +393,46 @@ pub fn export_ascii(schedule: &[Course], semester_label: &str) -> String {
         out.push_str(&pad_center(time_str, col0_w));
         for (d_short, d_full) in &active_days {
             out.push('│');
-            let course = schedule.iter().find(|c| (c.day == *d_full || c.day == *d_short) && period_includes(&c.period, period));
-            out.push_str(&pad_center(course.map(|c| c.location.trim()).unwrap_or(""), day_col_w));
+            let course = schedule.iter().find(|c| {
+                (c.day == *d_full || c.day == *d_short) && period_includes(&c.period, period)
+            });
+            out.push_str(&pad_center(
+                course.map(|c| c.location.trim()).unwrap_or(""),
+                day_col_w,
+            ));
         }
         out.push_str("│\n");
 
         if p_idx + 1 < active_periods.len() {
-            push_border(&mut out, '├', '┼', '┤', col0_w, day_col_w, active_days.len());
+            push_border(
+                &mut out,
+                '├',
+                '┼',
+                '┤',
+                col0_w,
+                day_col_w,
+                active_days.len(),
+            );
         } else {
-            push_border(&mut out, '└', '┴', '┘', col0_w, day_col_w, active_days.len());
+            push_border(
+                &mut out,
+                '└',
+                '┴',
+                '┘',
+                col0_w,
+                day_col_w,
+                active_days.len(),
+            );
         }
     }
 
     // Unscheduled courses
-    let unscheduled: Vec<&Course> = schedule.iter().filter(|c| {
-        c.day.is_empty() || c.day == "未排定" || c.period.is_empty() || c.period == "未排定"
-    }).collect();
+    let unscheduled: Vec<&Course> = schedule
+        .iter()
+        .filter(|c| {
+            c.day.is_empty() || c.day == "未排定" || c.period.is_empty() || c.period == "未排定"
+        })
+        .collect();
 
     if !unscheduled.is_empty() {
         out.push_str("\n【未排定時間課程】\n");
@@ -294,7 +440,10 @@ pub fn export_ascii(schedule: &[Course], semester_label: &str) -> String {
             let cred_str = if c.credit.is_empty() { "--" } else { &c.credit };
             out.push_str(&format!(
                 "- {} ({} 學分 / {}) 教師: {}\n",
-                c.name.trim(), cred_str, normalize_category(&c.course_type), c.instructor.trim()
+                c.name.trim(),
+                cred_str,
+                normalize_category(&c.course_type),
+                c.instructor.trim()
             ));
         }
     }
@@ -351,7 +500,11 @@ pub fn save_export_files(
 ) -> anyhow::Result<(PathBuf, PathBuf)> {
     std::fs::create_dir_all(target_dir)?;
     let trimmed = semester_label.replace(['/', '\\'], "-").trim().to_string();
-    let safe_label = if trimmed.is_empty() { "current" } else { &trimmed };
+    let safe_label = if trimmed.is_empty() {
+        "current"
+    } else {
+        &trimmed
+    };
 
     let ics_path = target_dir.join(format!("ntut_schedule_{safe_label}.ics"));
     let txt_path = target_dir.join(format!("ntut_schedule_{safe_label}.txt"));
@@ -408,9 +561,7 @@ mod tests {
 
     #[test]
     fn test_export_ics_multi_period_and_custom_start() {
-        let schedule = vec![
-            sample("310003", "星期五", "A~B", "夜間專題", "2.0", "★"),
-        ];
+        let schedule = vec![sample("310003", "星期五", "A~B", "夜間專題", "2.0", "★")];
         let custom_start = NaiveDate::from_ymd_opt(2025, 2, 17).unwrap();
         let ics = export_ics(&schedule, "113-2", Some(custom_start));
 
@@ -438,8 +589,29 @@ mod tests {
         ];
 
         let ascii = export_ascii(&schedule, "113-1");
-        for expected in ["=== NTUT 課表 (113-1) ===", "節次/時間", "一", "二", "三", "四", "五", "微積分", "程式設計", "【未排定時間課程】", "企業實習", "【學期學分統計】", "總課程數: 3 門", "總學分數: 7.0 學分", "▲ 專業必修: 1 門 (3.0 學分)", "★ 專業選修: 2 門 (4.0 學分)"] {
-            assert!(ascii.contains(expected), "Missing expected string: {}", expected);
+        for expected in [
+            "=== NTUT 課表 (113-1) ===",
+            "節次/時間",
+            "一",
+            "二",
+            "三",
+            "四",
+            "五",
+            "微積分",
+            "程式設計",
+            "【未排定時間課程】",
+            "企業實習",
+            "【學期學分統計】",
+            "總課程數: 3 門",
+            "總學分數: 7.0 學分",
+            "▲ 專業必修: 1 門 (3.0 學分)",
+            "★ 專業選修: 2 門 (4.0 學分)",
+        ] {
+            assert!(
+                ascii.contains(expected),
+                "Missing expected string: {}",
+                expected
+            );
         }
     }
 

@@ -29,7 +29,9 @@ pub(super) fn draw_course_info(
         .border_type(BorderType::Rounded)
         .title(Span::styled(
             title,
-            Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
         ));
     let inner_area = block.inner(area);
     f.render_widget(block, area);
@@ -37,14 +39,18 @@ pub(super) fn draw_course_info(
     let mut lines = Vec::new();
 
     // 1. Basic Info
-    let b_style = Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD);
+    let b_style = Style::default()
+        .fg(Color::Yellow)
+        .add_modifier(Modifier::BOLD);
     let val_style = Style::default().fg(Color::White);
 
     lines.push(Line::from(vec![
         Span::styled("課名: ", b_style),
         Span::styled(
             &course.name,
-            Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
         ),
     ]));
 
@@ -123,12 +129,18 @@ pub(super) fn draw_course_info(
 
     // Sub-tabs: [ 課程大綱 | 修課名單 ]
     let tab0_style = if active_tab == 0 {
-        Style::default().fg(Color::Black).bg(Color::Cyan).add_modifier(Modifier::BOLD)
+        Style::default()
+            .fg(Color::Black)
+            .bg(Color::Cyan)
+            .add_modifier(Modifier::BOLD)
     } else {
         Style::default().fg(Color::Cyan)
     };
     let tab1_style = if active_tab == 1 {
-        Style::default().fg(Color::Black).bg(Color::Cyan).add_modifier(Modifier::BOLD)
+        Style::default()
+            .fg(Color::Black)
+            .bg(Color::Cyan)
+            .add_modifier(Modifier::BOLD)
     } else {
         Style::default().fg(Color::Cyan)
     };
@@ -145,106 +157,118 @@ pub(super) fn draw_course_info(
     if active_tab == 0 {
         // 2. Syllabus / Gnehs data
         if let Some(syl_list) = syllabuses {
-        if syl_list.is_empty() {
+            if syl_list.is_empty() {
+                lines.push(Line::from(Span::styled(
+                    "  [查無大綱詳細資料]",
+                    Style::default().fg(Color::Yellow),
+                )));
+            } else {
+                for (idx, syl) in syl_list.iter().enumerate() {
+                    if syl_list.len() > 1 {
+                        lines.push(Line::from(Span::styled(
+                            format!(
+                                "─── 授課教師 ({}/{}): {} ───",
+                                idx + 1,
+                                syl_list.len(),
+                                syl.name
+                            ),
+                            Style::default()
+                                .fg(Color::Cyan)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                    }
+
+                    if !syl.email.is_empty() {
+                        lines.push(Line::from(vec![
+                            Span::styled("聯絡信箱: ", b_style),
+                            Span::styled(&syl.email, Style::default().fg(Color::Cyan)),
+                        ]));
+                        lines.push(Line::from(""));
+                    }
+
+                    // Score policy
+                    if !syl.score_policy.trim().is_empty() {
+                        lines.push(Line::from(Span::styled(
+                            "【 評分標準與配分 (Score Policy) 】",
+                            Style::default()
+                                .fg(Color::Green)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                        for l in syl.score_policy.lines() {
+                            lines.push(Line::from(format!("  {}", l)));
+                        }
+                        lines.push(Line::from(""));
+                    }
+
+                    // Objectives
+                    if !syl.objective.trim().is_empty() {
+                        lines.push(Line::from(Span::styled(
+                            "【 課程目標與概述 (Course Objective) 】",
+                            Style::default()
+                                .fg(Color::Yellow)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                        for l in syl.objective.lines() {
+                            lines.push(Line::from(format!("  {}", l)));
+                        }
+                        lines.push(Line::from(""));
+                    }
+
+                    // Materials
+                    if !syl.materials.trim().is_empty() {
+                        lines.push(Line::from(Span::styled(
+                            "【 指定教材與參考書 (Textbooks & Materials) 】",
+                            Style::default()
+                                .fg(Color::Magenta)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                        for l in syl.materials.lines() {
+                            lines.push(Line::from(format!("  {}", l)));
+                        }
+                        lines.push(Line::from(""));
+                    }
+
+                    // Consultation
+                    if !syl.consultation.trim().is_empty() {
+                        lines.push(Line::from(Span::styled(
+                            "【 諮詢與 Office Hours 】",
+                            Style::default()
+                                .fg(Color::Cyan)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                        for l in syl.consultation.lines() {
+                            lines.push(Line::from(format!("  {}", l)));
+                        }
+                        lines.push(Line::from(""));
+                    }
+
+                    // Schedule
+                    if !syl.schedule.trim().is_empty() {
+                        lines.push(Line::from(Span::styled(
+                            "【 每週教學進度 (Weekly Schedule) 】",
+                            Style::default()
+                                .fg(Color::Blue)
+                                .add_modifier(Modifier::BOLD),
+                        )));
+                        for l in syl.schedule.lines() {
+                            lines.push(Line::from(format!("  {}", l)));
+                        }
+                        lines.push(Line::from(""));
+                    }
+                }
+            }
+        } else if !course.id.is_empty() {
             lines.push(Line::from(Span::styled(
-                "  [查無大綱詳細資料]",
+                "  [ 正在自 Gnehs CDN 獲取課程大綱與配分標準... ]",
                 Style::default().fg(Color::Yellow),
             )));
         } else {
-            for (idx, syl) in syl_list.iter().enumerate() {
-                if syl_list.len() > 1 {
-                    lines.push(Line::from(Span::styled(
-                        format!(
-                            "─── 授課教師 ({}/{}): {} ───",
-                            idx + 1,
-                            syl_list.len(),
-                            syl.name
-                        ),
-                        Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
-                    )));
-                }
-
-                if !syl.email.is_empty() {
-                    lines.push(Line::from(vec![
-                        Span::styled("聯絡信箱: ", b_style),
-                        Span::styled(&syl.email, Style::default().fg(Color::Cyan)),
-                    ]));
-                    lines.push(Line::from(""));
-                }
-
-                // Score policy
-                if !syl.score_policy.trim().is_empty() {
-                    lines.push(Line::from(Span::styled(
-                        "【 評分標準與配分 (Score Policy) 】",
-                        Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
-                    )));
-                    for l in syl.score_policy.lines() {
-                        lines.push(Line::from(format!("  {}", l)));
-                    }
-                    lines.push(Line::from(""));
-                }
-
-                // Objectives
-                if !syl.objective.trim().is_empty() {
-                    lines.push(Line::from(Span::styled(
-                        "【 課程目標與概述 (Course Objective) 】",
-                        Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
-                    )));
-                    for l in syl.objective.lines() {
-                        lines.push(Line::from(format!("  {}", l)));
-                    }
-                    lines.push(Line::from(""));
-                }
-
-                // Materials
-                if !syl.materials.trim().is_empty() {
-                    lines.push(Line::from(Span::styled(
-                        "【 指定教材與參考書 (Textbooks & Materials) 】",
-                        Style::default().fg(Color::Magenta).add_modifier(Modifier::BOLD),
-                    )));
-                    for l in syl.materials.lines() {
-                        lines.push(Line::from(format!("  {}", l)));
-                    }
-                    lines.push(Line::from(""));
-                }
-
-                // Consultation
-                if !syl.consultation.trim().is_empty() {
-                    lines.push(Line::from(Span::styled(
-                        "【 諮詢與 Office Hours 】",
-                        Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
-                    )));
-                    for l in syl.consultation.lines() {
-                        lines.push(Line::from(format!("  {}", l)));
-                    }
-                    lines.push(Line::from(""));
-                }
-
-                // Schedule
-                if !syl.schedule.trim().is_empty() {
-                    lines.push(Line::from(Span::styled(
-                        "【 每週教學進度 (Weekly Schedule) 】",
-                        Style::default().fg(Color::Blue).add_modifier(Modifier::BOLD),
-                    )));
-                    for l in syl.schedule.lines() {
-                        lines.push(Line::from(format!("  {}", l)));
-                    }
-                    lines.push(Line::from(""));
-                }
-            }
+            lines.push(Line::from(Span::styled(
+                "  此課程無課號資訊，無法自開放資料集查詢大綱。",
+                Style::default().fg(Color::Yellow),
+            )));
         }
-    } else if !course.id.is_empty() {
-        lines.push(Line::from(Span::styled(
-            "  [ 正在自 Gnehs CDN 獲取課程大綱與配分標準... ]",
-            Style::default().fg(Color::Yellow),
-        )));
     } else {
-        lines.push(Line::from(Span::styled(
-            "  此課程無課號資訊，無法自開放資料集查詢大綱。",
-            Style::default().fg(Color::Yellow),
-        )));
-    }
-} else {
         // 3. Student Roster (iStudy)
         if let Some(stu_list) = students {
             let valid_students: Vec<&CourseStudent> = stu_list
@@ -267,20 +291,40 @@ pub(super) fn draw_course_info(
                     Span::raw("  "),
                     Span::styled(
                         format!("─── 全班修課名單 (共 {} 人) ───", valid_students.len()),
-                        Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+                        Style::default()
+                            .fg(Color::Green)
+                            .add_modifier(Modifier::BOLD),
                     ),
                 ]));
                 lines.push(Line::from(""));
 
                 lines.push(Line::from(vec![
                     Span::raw("   "),
-                    Span::styled("序號   ", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
-                    Span::styled("學號          ", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
-                    Span::styled("姓名", Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
+                    Span::styled(
+                        "序號   ",
+                        Style::default()
+                            .fg(Color::Yellow)
+                            .add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(
+                        "學號          ",
+                        Style::default()
+                            .fg(Color::Cyan)
+                            .add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(
+                        "姓名",
+                        Style::default()
+                            .fg(Color::White)
+                            .add_modifier(Modifier::BOLD),
+                    ),
                 ]));
                 lines.push(Line::from(vec![
                     Span::raw("   "),
-                    Span::styled("──────────────────────────────────────", Style::default().fg(Color::White)),
+                    Span::styled(
+                        "──────────────────────────────────────",
+                        Style::default().fg(Color::White),
+                    ),
                 ]));
 
                 for (idx, s) in valid_students.iter().enumerate() {
@@ -290,13 +334,12 @@ pub(super) fn draw_course_info(
                             format!("{:>3}.   ", idx + 1),
                             Style::default().fg(Color::Yellow),
                         ),
-                        Span::styled(
-                            format!("{:<13} ", s.id),
-                            Style::default().fg(Color::Cyan),
-                        ),
+                        Span::styled(format!("{:<13} ", s.id), Style::default().fg(Color::Cyan)),
                         Span::styled(
                             &s.name,
-                            Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                            Style::default()
+                                .fg(Color::White)
+                                .add_modifier(Modifier::BOLD),
                         ),
                     ]));
                 }

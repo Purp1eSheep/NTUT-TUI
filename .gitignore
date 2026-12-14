@@ -4,7 +4,9 @@
 
 # Local data cache & scratch files
 cache.json
+cache.json.migrated
 scratch/
+.scratch/
 
 # Environment and sensitive files
 .env
@@ -17,8 +19,11 @@ Thumbs.db
 *.swo
 *~
 
-# Reference repositories
+# Reference repositories & DB
 /tattoo/
 /ntut-course-web/
 /web/
 ntut_tui.db
+ntut.db
+*.db-wal
+*.db-shm

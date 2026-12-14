@@ -3,7 +3,8 @@ use scraper::{Html, Selector};
 
 pub fn parse_sso_html(html: &str, sso_url: &str) -> Result<(reqwest::Url, Vec<(String, String)>)> {
     let document = Html::parse_document(html);
-    let form_selector = Selector::parse("form[name='ssoForm'], form#ssoForm, form[name='ssoform'], form").unwrap();
+    let form_selector =
+        Selector::parse("form[name='ssoForm'], form#ssoForm, form[name='ssoform'], form").unwrap();
     let input_selector = Selector::parse("input").unwrap();
 
     let form = document

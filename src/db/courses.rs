@@ -1,13 +1,16 @@
-use std::collections::HashMap;
 use anyhow::Result;
 use rusqlite::{Connection, params};
+use std::collections::HashMap;
 
 use crate::api::models::{Course, CourseStudent, CourseSyllabus};
 
 /// Upserts courses and their schedule slots for the given semester.
 pub fn upsert_courses(conn: &Connection, semester: &str, courses: &[Course]) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
-    tx.execute("DELETE FROM course_schedules WHERE semester = ?1", params![semester])?;
+    tx.execute(
+        "DELETE FROM course_schedules WHERE semester = ?1",
+        params![semester],
+    )?;
     tx.execute("DELETE FROM courses WHERE semester = ?1", params![semester])?;
 
     for (idx, c) in courses.iter().enumerate() {
@@ -43,13 +46,7 @@ pub fn upsert_courses(conn: &Connection, semester: &str, courses: &[Course]) -> 
         tx.execute(
             "INSERT INTO course_schedules (semester, course_id, day, period, location)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                semester,
-                course_id,
-                &c.day,
-                &c.period,
-                &c.location,
-            ],
+            params![semester, course_id, &c.day, &c.period, &c.location,],
         )?;
     }
 
@@ -328,7 +325,11 @@ pub fn get_all_students(conn: &Connection) -> Result<HashMap<String, Vec<CourseS
     for r in rows {
         let (cid, sid, name) = r?;
         let list = map.entry(cid).or_default();
-        if !sid.is_empty() && sid != "學員" && sid != "istudyoaa" && sid.chars().any(|c| c.is_ascii_digit()) {
+        if !sid.is_empty()
+            && sid != "學員"
+            && sid != "istudyoaa"
+            && sid.chars().any(|c| c.is_ascii_digit())
+        {
             list.push(CourseStudent { id: sid, name });
         }
     }

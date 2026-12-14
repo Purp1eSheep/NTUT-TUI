@@ -1,6 +1,6 @@
 use super::*;
 use crate::api::models::{Course, CourseStudent, CourseSyllabus};
-use ratatui::{backend::TestBackend, style::Color, Terminal};
+use ratatui::{Terminal, backend::TestBackend, style::Color};
 
 #[test]
 fn test_course_syllabus_deserialization() {
@@ -21,7 +21,10 @@ fn test_course_syllabus_deserialization() {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].name, "劉建宏");
     assert_eq!(list[0].email, "cliu@ntut.edu.tw");
-    assert_eq!(list[0].score_policy, "Midterm: 30%, Final: 30%, Homework: 40%");
+    assert_eq!(
+        list[0].score_policy,
+        "Midterm: 30%, Final: 30%, Homework: 40%"
+    );
 }
 
 #[test]
@@ -64,7 +67,15 @@ fn test_course_info_render_no_dark_gray() {
 
     terminal
         .draw(|f| {
-            CourseInfoModel::draw_raw(f, f.area(), &course, Some(&syllabuses), Some(&students), 0, 0);
+            CourseInfoModel::draw_raw(
+                f,
+                f.area(),
+                &course,
+                Some(&syllabuses),
+                Some(&students),
+                0,
+                0,
+            );
         })
         .unwrap();
 
@@ -92,7 +103,15 @@ fn test_course_info_render_no_dark_gray() {
     // Test student roster tab rendering as well
     terminal
         .draw(|f| {
-            CourseInfoModel::draw_raw(f, f.area(), &course, Some(&syllabuses), Some(&students), 1, 0);
+            CourseInfoModel::draw_raw(
+                f,
+                f.area(),
+                &course,
+                Some(&syllabuses),
+                Some(&students),
+                1,
+                0,
+            );
         })
         .unwrap();
 
@@ -121,7 +140,16 @@ fn test_course_info_render_no_dark_gray() {
     let err_msg = "尚未登入入口網站".to_string();
     terminal
         .draw(|f| {
-            render::draw_course_info(f, f.area(), &course, Some(&syllabuses), None, Some(&err_msg), 1, 0);
+            render::draw_course_info(
+                f,
+                f.area(),
+                &course,
+                Some(&syllabuses),
+                None,
+                Some(&err_msg),
+                1,
+                0,
+            );
         })
         .unwrap();
 
@@ -145,7 +173,16 @@ fn test_course_info_render_no_dark_gray() {
     let mut empty_terminal = Terminal::new(empty_backend).unwrap();
     empty_terminal
         .draw(|f| {
-            render::draw_course_info(f, f.area(), &course, Some(&syllabuses), Some(&empty_students), None, 1, 0);
+            render::draw_course_info(
+                f,
+                f.area(),
+                &course,
+                Some(&syllabuses),
+                Some(&empty_students),
+                None,
+                1,
+                0,
+            );
         })
         .unwrap();
 
@@ -213,17 +250,32 @@ fn test_course_info_render_student_vertical_and_filter_xueyuan() {
     let full_compact = compact_lines.join("\n");
 
     // "全班修課名單(共2人)" - "學員" filtered out!
-    assert!(full_compact.contains("全班修課名單(共2人)"), "Should filter out '學員' row and count 2 students");
+    assert!(
+        full_compact.contains("全班修課名單(共2人)"),
+        "Should filter out '學員' row and count 2 students"
+    );
     assert!(!full_compact.contains("學員"), "Should not contain '學員'");
 
     // Table header should exist
-    assert!(full_compact.contains("序號學號姓名"), "Should contain column headers");
+    assert!(
+        full_compact.contains("序號學號姓名"),
+        "Should contain column headers"
+    );
 
     // Check vertical rows: each student on separate line
-    let line1 = compact_lines.iter().find(|l| l.contains("111360109")).expect("Find student 1 row");
+    let line1 = compact_lines
+        .iter()
+        .find(|l| l.contains("111360109"))
+        .expect("Find student 1 row");
     assert!(line1.contains("1.111360109何承軒"));
-    assert!(!line1.contains("111592347"), "Student 2 should not be on same row (must be vertical)");
+    assert!(
+        !line1.contains("111592347"),
+        "Student 2 should not be on same row (must be vertical)"
+    );
 
-    let line2 = compact_lines.iter().find(|l| l.contains("111592347")).expect("Find student 2 row");
+    let line2 = compact_lines
+        .iter()
+        .find(|l| l.contains("111592347"))
+        .expect("Find student 2 row");
     assert!(line2.contains("2.111592347王大同"));
 }

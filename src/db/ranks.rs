@@ -31,10 +31,7 @@ pub fn upsert_ranks(conn: &Connection, ranks: &[SemesterRank]) -> Result<()> {
 pub fn upsert_gpas(conn: &Connection, gpas: &[(String, String)]) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
     for (sem, gpa) in gpas {
-        tx.execute(
-            "DELETE FROM student_gpas WHERE semester = ?1",
-            params![sem],
-        )?;
+        tx.execute("DELETE FROM student_gpas WHERE semester = ?1", params![sem])?;
         tx.execute(
             "INSERT INTO student_gpas (semester, gpa) VALUES (?1, ?2)",
             params![sem, gpa],

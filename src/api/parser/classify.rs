@@ -54,12 +54,12 @@ pub fn classify_course_category_with_dept(
         }
         if let Some(d) = dept
             && !code_upper.is_empty()
-                && code_upper.len() >= 3
-                && !code_upper.starts_with("14")
-                && !code_upper.starts_with(d)
-            {
-                return ("☆", "系外選修");
-            }
+            && code_upper.len() >= 3
+            && !code_upper.starts_with("14")
+            && !code_upper.starts_with(d)
+        {
+            return ("☆", "系外選修");
+        }
         return ("★", "專業選修");
     }
 

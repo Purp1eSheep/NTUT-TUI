@@ -1,8 +1,8 @@
-use std::collections::HashMap;
-use std::path::Path;
 use anyhow::Result;
 use rusqlite::{Connection, params};
 use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::Path;
 
 use crate::api::models::{Course, CourseSyllabus, SemesterGrades, StudentInfo};
 
