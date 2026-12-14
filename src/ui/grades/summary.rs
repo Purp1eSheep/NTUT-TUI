@@ -102,32 +102,30 @@ impl CategorizedCredits {
     }
 }
 
-pub fn detect_department_code_from_grades(grades: &[Grade]) -> Option<String> {
+fn detect_department_code_from_iter<'a>(grades: impl Iterator<Item = &'a Grade>) -> Option<String> {
     let mut counts = HashMap::new();
     for g in grades {
-        if g.required_elective == "必" && g.code.len() >= 3 {
-            let p = &g.code[0..3];
-            if !matches!(p, "100" | "110" | "140" | "141" | "142" | "14E") {
-                *counts.entry(p.to_string()).or_insert(0) += 1;
+        if g.required_elective == "必" {
+            let prefix: String = g.code.chars().take(3).collect();
+            if prefix.chars().count() == 3
+                && !matches!(
+                    prefix.as_str(),
+                    "100" | "110" | "140" | "141" | "142" | "14E"
+                )
+            {
+                *counts.entry(prefix).or_insert(0) += 1;
             }
         }
     }
     counts.into_iter().max_by_key(|&(_, c)| c).map(|(k, _)| k)
 }
 
+pub fn detect_department_code_from_grades(grades: &[Grade]) -> Option<String> {
+    detect_department_code_from_iter(grades.iter())
+}
+
 pub fn detect_department_code_from_semesters(semesters: &[SemesterGrades]) -> Option<String> {
-    let mut counts = HashMap::new();
-    for s in semesters {
-        for g in &s.grades {
-            if g.required_elective == "必" && g.code.len() >= 3 {
-                let p = &g.code[0..3];
-                if !matches!(p, "100" | "110" | "140" | "141" | "142" | "14E") {
-                    *counts.entry(p.to_string()).or_insert(0) += 1;
-                }
-            }
-        }
-    }
-    counts.into_iter().max_by_key(|&(_, c)| c).map(|(k, _)| k)
+    detect_department_code_from_iter(semesters.iter().flat_map(|s| s.grades.iter()))
 }
 
 pub fn calculate_categorized_credits(grades: &[Grade]) -> CategorizedCredits {
@@ -154,11 +152,10 @@ pub fn calculate_categorized_credits_with_dept(
             {
                 "◇"
             } else if g.category_symbol == "★"
-                && dept.is_some()
-                && !g.code.is_empty()
-                && g.code.len() >= 3
+                && let Some(dept_code) = dept
+                && g.code.chars().nth(2).is_some()
                 && !g.code.starts_with("14")
-                && !g.code.starts_with(dept.unwrap())
+                && !g.code.starts_with(dept_code)
             {
                 "☆"
             } else {
@@ -242,9 +239,7 @@ pub struct SemesterPreviewCredits {
     pub courses_count: usize,
 }
 
-pub fn calculate_schedule_credits(
-    courses: &[Course],
-) -> SemesterPreviewCredits {
+pub fn calculate_schedule_credits(courses: &[Course]) -> SemesterPreviewCredits {
     calculate_schedule_credits_with_dept(courses, None)
 }
 
@@ -272,15 +267,14 @@ pub fn calculate_schedule_credits_with_dept(
         let cat_symbol = if !c.course_type.is_empty() {
             c.course_type.as_str()
         } else {
-            let (sym, _) = classify_course_category_with_dept(
-                &c.name, &c.id, "", "", dept,
-            );
+            let (sym, _) = classify_course_category_with_dept(&c.name, &c.id, "", "", dept);
             sym
         };
 
         preview.total += cred;
         preview.courses_count += 1;
-        if cat_symbol.contains('◇') || cat_symbol.contains("博雅") || cat_symbol.contains("通識") {
+        if cat_symbol.contains('◇') || cat_symbol.contains("博雅") || cat_symbol.contains("通識")
+        {
             preview.general_education += cred;
         } else if cat_symbol.contains('▲') || cat_symbol.contains("專業必修") {
             preview.major_required += cred;
