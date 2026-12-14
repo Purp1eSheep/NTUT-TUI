@@ -1,6 +1,7 @@
 # ntut_tui 系統架構與程式碼重構報告 (Architecture & Refactoring Report)
 
 > 最後更新日期：2026-09-25  
+> **歷史快照提示**：本文件為 2026-09-25 重構完成時的架構與技術債報告快照，部分檔案路徑（如 `src/api/client.rs`、`src/ui/settings.rs` 等）已於後續演進拆分或調整。**現行即時架構與檔案導航請一律以 [`.agents/docs/codebase-navigation.md`](../.agents/docs/codebase-navigation.md) 為準。**  
 > 涵蓋範圍：專案核心架構、檔案清單、模組化重構成果（P1 / P2）、重複邏輯盤點與待辦技術債（P3 / P4）  
 > 注意事項：本專案忽略外來 clone 倉庫 `tattoo/` 與 `ntut-course-web/`
 
@@ -89,23 +90,23 @@
   原單檔達 1,420 行，混合了 7 種完全相異的校務系統 HTML 解析器、正規表達式與 383 行測試程式碼，維護負擔沉重。
 * **重構後架構**：
   拆分為職責單一的 8 個檔案：
-  1. [`classify.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/classify.rs) (72 行)：專注於 `classify_course_category` 核心演算法。
-  2. [`schedule.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/schedule.rs) (663 行)：解析當期課表、歷年課表與學期列表，共享連續節次合併邏輯。
-  3. [`grades.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/grades.rs) (139 行)：解析歷年成績與系所代碼推斷。
-  4. [`student_info.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/student_info.rs) (82 行)：解析三級排名與 GPA。
-  5. [`sso.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/sso.rs) (31 行)：解析 OAuth SSO 授權表單。
-  6. [`istudy.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/istudy.rs) (60 行)：解析 iStudy 課程列表與修課名單。
-  7. [`tests.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/tests.rs) (379 行)：獨立解析測試集。
-  8. [`mod.rs`](file:///home/purplesheep/Projects/ntut_tui/src/api/parser/mod.rs) (16 行)：提供統一的公用函式 re-exports，**外部呼叫端零改動，100% API 相容**。
+  1. [`classify.rs`](../src/api/parser/classify.rs) (72 行)：專注於 `classify_course_category` 核心演算法。
+  2. [`schedule.rs`](../src/api/parser/schedule.rs) (663 行)：解析當期課表、歷年課表與學期列表，共享連續節次合併邏輯。
+  3. [`grades.rs`](../src/api/parser/grades.rs) (139 行)：解析歷年成績與系所代碼推斷。
+  4. [`student_info.rs`](../src/api/parser/student_info.rs) (82 行)：解析三級排名與 GPA。
+  5. [`sso.rs`](../src/api/parser/sso.rs) (31 行)：解析 OAuth SSO 授權表單。
+  6. [`istudy.rs`](../src/api/parser/istudy.rs) (60 行)：解析 iStudy 課程列表與修課名單。
+  7. [`tests.rs`](../src/api/parser/tests.rs) (379 行)：獨立解析測試集。
+  8. [`mod.rs`](../src/api/parser/mod.rs) (16 行)：提供統一的公用函式 re-exports，**外部呼叫端零改動，100% API 相容**。
 
 ### 2. 【P2 重構】`src/ui/course_info.rs` (446 行) ➔ `src/ui/course_info/` SubModel 目錄
 
 * **重構前狀態**：
   為 UI 層中唯一尚未依循 `SubModel` 慣例（`mod.rs`, `render.rs`, `tests.rs`）解耦的獨立視圖，包含渲染邏輯、分頁切換與測試。
 * **重構後架構**：
-  1. [`mod.rs`](file:///home/purplesheep/Projects/ntut_tui/src/ui/course_info/mod.rs) (25 行)：定義 `CourseInfoModel` 與 `draw` 委派入口。
-  2. [`render.rs`](file:///home/purplesheep/Projects/ntut_tui/src/ui/course_info/render.rs) (317 行)：包含課程基本資訊、Tab 0 課程大綱 (配分政策/進度) 與 Tab 1 修課名單排版渲染。
-  3. [`tests.rs`](file:///home/purplesheep/Projects/ntut_tui/src/ui/course_info/tests.rs) (119 行)：包含 Gnehs 大綱 JSON 反序列化與無 `Color::DarkGray` 高對比檢測測試。
+  1. [`mod.rs`](../src/ui/course_info/mod.rs) (25 行)：定義 `CourseInfoModel` 與 `draw` 委派入口。
+  2. [`render.rs`](../src/ui/course_info/render.rs) (317 行)：包含課程基本資訊、Tab 0 課程大綱 (配分政策/進度) 與 Tab 1 修課名單排版渲染。
+  3. [`tests.rs`](../src/ui/course_info/tests.rs) (119 行)：包含 Gnehs 大綱 JSON 反序列化與無 `Color::DarkGray` 高對比檢測測試。
 
 ### 3. 重構品質指標驗收
 
