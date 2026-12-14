@@ -93,6 +93,47 @@ pub fn create_tables(conn: &Connection) -> Result<()> {
             content TEXT,
             creator_name TEXT
         );
+
+        CREATE TABLE IF NOT EXISTS campus_courses (
+            semester TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            code TEXT NOT NULL,
+            name_zh TEXT NOT NULL,
+            name_en TEXT NOT NULL,
+            credit TEXT NOT NULL,
+            hours TEXT NOT NULL,
+            course_type TEXT NOT NULL,
+            stage TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            instructor TEXT NOT NULL,
+            time_json TEXT NOT NULL,
+            classroom TEXT NOT NULL,
+            notes TEXT NOT NULL,
+            language TEXT NOT NULL,
+            PRIMARY KEY (semester, course_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS planned_courses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            semester TEXT NOT NULL,
+            course_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            instructor TEXT NOT NULL,
+            credit TEXT NOT NULL,
+            course_type TEXT NOT NULL,
+            day TEXT NOT NULL,
+            period TEXT NOT NULL,
+            location TEXT NOT NULL,
+            notes TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS withdrawal_stats (
+            name TEXT PRIMARY KEY,
+            withdraw INTEGER NOT NULL,
+            people INTEGER NOT NULL,
+            rate REAL NOT NULL,
+            rate_percent TEXT NOT NULL
+        );
         "#,
     )?;
     Ok(())
@@ -110,6 +151,9 @@ pub fn drop_all_data(conn: &Connection) -> Result<()> {
         DELETE FROM student_ranks;
         DELETE FROM student_gpas;
         DELETE FROM calendar_events;
+        DELETE FROM campus_courses;
+        DELETE FROM planned_courses;
+        DELETE FROM withdrawal_stats;
         DELETE FROM meta;
         "#,
     )?;

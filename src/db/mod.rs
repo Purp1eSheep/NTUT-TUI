@@ -1,9 +1,10 @@
-use std::path::{Path, PathBuf};
 use anyhow::Result;
 use rusqlite::Connection;
+use std::path::{Path, PathBuf};
 
 pub mod calendar;
 pub mod courses;
+pub mod explore;
 pub mod grades;
 pub mod meta;
 pub mod ranks;
@@ -24,14 +25,16 @@ pub fn default_db_path() -> PathBuf {
 /// foreign key constraints, and applying all required schema tables.
 pub fn init(path: &Path) -> Result<Connection> {
     if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
+    }
 
     let conn = Connection::open(path)?;
     conn.execute_batch(
         "PRAGMA journal_mode = WAL;
-         PRAGMA foreign_keys = ON;",
+         PRAGMA foreign_keys = ON;
+         PRAGMA busy_timeout = 5000;",
     )?;
     schema::create_tables(&conn)?;
     Ok(conn)
