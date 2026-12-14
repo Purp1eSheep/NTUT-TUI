@@ -117,6 +117,8 @@ pub enum SettingsAction {
 pub struct SettingsModel {
     pub language: Language,
     pub selected: SettingItem,
+    pub confirm_clear: bool,
+    pub account_id: Option<String>,
 }
 
 impl SettingsModel {
@@ -125,16 +127,25 @@ impl SettingsModel {
         Self {
             language,
             selected: SettingItem::Language,
+            confirm_clear: false,
+            account_id: None,
         }
+    }
+
+    /// Cancels any pending clear-data confirmation prompt.
+    pub fn cancel_confirm(&mut self) {
+        self.confirm_clear = false;
     }
 
     /// Selects the previous setting option.
     pub fn select_prev(&mut self) {
+        self.confirm_clear = false;
         self.selected = self.selected.prev();
     }
 
     /// Selects the next setting option.
     pub fn select_next(&mut self) {
+        self.confirm_clear = false;
         self.selected = self.selected.next();
     }
 
@@ -155,18 +166,34 @@ impl SettingsModel {
                 self.select_next();
                 SettingsAction::None
             }
-            KeyCode::Left
-            | KeyCode::Right
-            | KeyCode::Char('h' | 'H' | 'l' | 'L' | ' ')
+            KeyCode::Left | KeyCode::Right | KeyCode::Char('h' | 'H' | 'l' | 'L' | ' ')
                 if self.selected == SettingItem::Language =>
             {
                 self.toggle_language()
             }
             KeyCode::Enter => match self.selected {
-                SettingItem::Language => self.toggle_language(),
-                SettingItem::ClearData => SettingsAction::ClearData,
+                SettingItem::Language => {
+                    self.confirm_clear = false;
+                    self.toggle_language()
+                }
+                SettingItem::ClearData => {
+                    if self.confirm_clear {
+                        self.confirm_clear = false;
+                        SettingsAction::ClearData
+                    } else {
+                        self.confirm_clear = true;
+                        SettingsAction::None
+                    }
+                }
             },
-            _ => SettingsAction::None,
+            KeyCode::Esc => {
+                self.confirm_clear = false;
+                SettingsAction::None
+            }
+            _ => {
+                self.confirm_clear = false;
+                SettingsAction::None
+            }
         }
     }
 

@@ -1,8 +1,8 @@
 use super::*;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
-use ratatui::Terminal;
 
 fn key_event(code: KeyCode) -> KeyEvent {
     KeyEvent::new(code, KeyModifiers::NONE)
@@ -110,9 +110,23 @@ fn test_settings_clear_data_actions() {
     model.select_next(); // Move to ClearData
     assert_eq!(model.selected, SettingItem::ClearData);
 
-    // Enter on ClearData triggers ClearData action
+    // First Enter on ClearData enters confirmation state without immediately clearing
+    let act = model.update(key_event(KeyCode::Enter));
+    assert_eq!(act, SettingsAction::None);
+    assert!(model.confirm_clear);
+
+    // Esc cancels confirmation
+    let act = model.update(key_event(KeyCode::Esc));
+    assert_eq!(act, SettingsAction::None);
+    assert!(!model.confirm_clear);
+
+    // Pressing Enter twice confirms ClearData
+    let act = model.update(key_event(KeyCode::Enter));
+    assert_eq!(act, SettingsAction::None);
+    assert!(model.confirm_clear);
     let act = model.update(key_event(KeyCode::Enter));
     assert_eq!(act, SettingsAction::ClearData);
+    assert!(!model.confirm_clear);
 
     // 'd' or 'D' key should NOT trigger ClearData
     model.select_prev();
