@@ -129,8 +129,9 @@ impl CalendarModel {
                 }
             }
             KeyCode::Up | KeyCode::Char('k' | 'K') => {
-                if let Some(prev_w) =
-                    self.selected_date.checked_sub_signed(chrono::Duration::days(7))
+                if let Some(prev_w) = self
+                    .selected_date
+                    .checked_sub_signed(chrono::Duration::days(7))
                 {
                     self.selected_date = prev_w;
                     self.view_year = prev_w.year();
@@ -139,8 +140,9 @@ impl CalendarModel {
                 }
             }
             KeyCode::Down | KeyCode::Char('j' | 'J') => {
-                if let Some(next_w) =
-                    self.selected_date.checked_add_signed(chrono::Duration::days(7))
+                if let Some(next_w) = self
+                    .selected_date
+                    .checked_add_signed(chrono::Duration::days(7))
                 {
                     self.selected_date = next_w;
                     self.view_year = next_w.year();
@@ -148,10 +150,10 @@ impl CalendarModel {
                     self.event_scroll = 0;
                 }
             }
-            KeyCode::Char('[') => {
+            KeyCode::Char('[') | KeyCode::Char('<') => {
                 self.prev_month();
             }
-            KeyCode::Char(']') => {
+            KeyCode::Char(']') | KeyCode::Char('>') => {
                 self.next_month();
             }
             KeyCode::Char('t' | 'T') => {

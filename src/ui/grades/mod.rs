@@ -4,17 +4,16 @@ pub mod summary;
 mod tests;
 
 pub use summary::{
-    calculate_categorized_credits, calculate_overall_categorized_credits,
+    CategorizedCredits, calculate_categorized_credits, calculate_overall_categorized_credits,
     calculate_overall_summary, calculate_schedule_credits, calculate_semester_summary,
-    CategorizedCredits,
 };
 
 use crate::api::models::Grade;
 use crate::ui::app::LocalCache;
 use crate::ui::submodel::SubModel;
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::layout::Rect;
 use ratatui::Frame;
+use ratatui::layout::Rect;
 
 #[cfg(test)]
 #[derive(Clone, Debug, PartialEq)]
@@ -78,7 +77,9 @@ impl GradesModel {
             return;
         }
 
-        let current_target = self.selected_index.min(item_row_indices.len().saturating_sub(1));
+        let current_target = self
+            .selected_index
+            .min(item_row_indices.len().saturating_sub(1));
         let selected_row = item_row_indices[current_target];
 
         // Ensure selected row is within visible range [scroll, scroll + visible_lines)
@@ -119,6 +120,20 @@ impl GradesModel {
             | KeyCode::Char('w')
             | KeyCode::Char('W') => {
                 self.select_previous(total_items);
+            }
+            KeyCode::PageDown => {
+                if total_items > 0 {
+                    self.selected_index = (self.selected_index + 10).min(total_items - 1);
+                }
+            }
+            KeyCode::PageUp => {
+                self.selected_index = self.selected_index.saturating_sub(10);
+            }
+            KeyCode::Home | KeyCode::Char('g') => {
+                self.selected_index = 0;
+            }
+            KeyCode::End | KeyCode::Char('G') if total_items > 0 => {
+                self.selected_index = total_items - 1;
             }
             _ => {}
         }

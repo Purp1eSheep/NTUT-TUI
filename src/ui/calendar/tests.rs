@@ -1,6 +1,7 @@
 use super::*;
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::style::Color;
 
 fn make_key(code: KeyCode) -> KeyEvent {
     KeyEvent::new(code, KeyModifiers::NONE)
@@ -32,19 +33,31 @@ fn test_navigation_day_by_day() {
 
     // Move right (next day)
     model.update(make_key(KeyCode::Right));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 16).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 16).unwrap()
+    );
 
     // Move right using 'l'
     model.update(make_key(KeyCode::Char('l')));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 17).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 17).unwrap()
+    );
 
     // Move left (prev day)
     model.update(make_key(KeyCode::Left));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 16).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 16).unwrap()
+    );
 
     // Move left using 'h'
     model.update(make_key(KeyCode::Char('h')));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 15).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 15).unwrap()
+    );
 }
 
 #[test]
@@ -56,19 +69,31 @@ fn test_navigation_week_by_week() {
 
     // Down: 7 days forward
     model.update(make_key(KeyCode::Down));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 22).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 22).unwrap()
+    );
 
     // Down using 'j'
     model.update(make_key(KeyCode::Char('j')));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 29).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 29).unwrap()
+    );
 
     // Up: 7 days backward
     model.update(make_key(KeyCode::Up));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 22).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 22).unwrap()
+    );
 
     // Up using 'k'
     model.update(make_key(KeyCode::Char('k')));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2026, 9, 15).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2026, 9, 15).unwrap()
+    );
 }
 
 #[test]
@@ -81,12 +106,18 @@ fn test_navigation_month_boundaries_and_leap_year() {
     model.view_month = 2;
 
     model.update(make_key(KeyCode::Right));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2024, 2, 29).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2024, 2, 29).unwrap()
+    );
     assert_eq!(model.view_year, 2024);
     assert_eq!(model.view_month, 2);
 
     model.update(make_key(KeyCode::Right));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2024, 3, 1).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2024, 3, 1).unwrap()
+    );
     assert_eq!(model.view_year, 2024);
     assert_eq!(model.view_month, 3);
 
@@ -96,7 +127,10 @@ fn test_navigation_month_boundaries_and_leap_year() {
     model.view_month = 2;
 
     model.update(make_key(KeyCode::Right));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2025, 3, 1).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2025, 3, 1).unwrap()
+    );
     assert_eq!(model.view_year, 2025);
     assert_eq!(model.view_month, 3);
 
@@ -106,7 +140,10 @@ fn test_navigation_month_boundaries_and_leap_year() {
     model.view_month = 12;
 
     model.update(make_key(KeyCode::Right));
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2027, 1, 1).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2027, 1, 1).unwrap()
+    );
     assert_eq!(model.view_year, 2027);
     assert_eq!(model.view_month, 1);
 }
@@ -124,13 +161,19 @@ fn test_navigation_prev_next_month_clamping() {
     model.update(make_key(KeyCode::Char('[')));
     assert_eq!(model.view_year, 2024);
     assert_eq!(model.view_month, 2);
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2024, 2, 29).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2024, 2, 29).unwrap()
+    );
 
     // Next month: March 2024 has 31 days, day remains 29
     model.update(make_key(KeyCode::Char(']')));
     assert_eq!(model.view_year, 2024);
     assert_eq!(model.view_month, 3);
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2024, 3, 29).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2024, 3, 29).unwrap()
+    );
 
     // January 31, 2025 (Non-leap year) -> prev month -> Feb 28
     model.selected_date = NaiveDate::from_ymd_opt(2025, 1, 31).unwrap();
@@ -141,7 +184,10 @@ fn test_navigation_prev_next_month_clamping() {
     model.update(make_key(KeyCode::Char('[')));
     assert_eq!(model.view_year, 2024);
     assert_eq!(model.view_month, 12);
-    assert_eq!(model.selected_date, NaiveDate::from_ymd_opt(2024, 12, 31).unwrap());
+    assert_eq!(
+        model.selected_date,
+        NaiveDate::from_ymd_opt(2024, 12, 31).unwrap()
+    );
 }
 
 #[test]
@@ -308,7 +354,9 @@ fn test_milestone_countdown_calculation() {
     let model = CalendarModel::new(events);
 
     // Next upcoming event relative to 2026-09-25
-    let next_ev = model.next_upcoming_event(from_date).expect("Should find upcoming event");
+    let next_ev = model
+        .next_upcoming_event(from_date)
+        .expect("Should find upcoming event");
     assert_eq!(next_ev.id, 1);
     assert_eq!(next_ev.title, "加退選截止");
 
@@ -324,7 +372,9 @@ fn test_milestone_countdown_calculation() {
         all_day: false,
         ..Default::default()
     }]);
-    let today_ev = today_model.next_upcoming_event(from_date).expect("Should find today's event");
+    let today_ev = today_model
+        .next_upcoming_event(from_date)
+        .expect("Should find today's event");
     assert_eq!(today_ev.id, 10);
     assert_eq!((today_ev.start.date() - from_date).num_days(), 0);
 
@@ -337,7 +387,9 @@ fn test_milestone_countdown_calculation() {
         all_day: true,
         ..Default::default()
     }]);
-    let ongoing_ev = ongoing_model.next_upcoming_event(from_date).expect("Should find ongoing event");
+    let ongoing_ev = ongoing_model
+        .next_upcoming_event(from_date)
+        .expect("Should find ongoing event");
     assert_eq!(ongoing_ev.id, 20);
 
     // All events in past
@@ -357,18 +409,16 @@ fn test_calendar_render_with_test_backend() {
     let backend = ratatui::backend::TestBackend::new(100, 30);
     let mut terminal = ratatui::Terminal::new(backend).unwrap();
 
-    let events = vec![
-        CalendarEvent {
-            id: 1,
-            title: "期中考".to_string(),
-            start: dt(2026, 9, 25, 9, 0),
-            end: dt(2026, 9, 25, 17, 0),
-            all_day: false,
-            place: Some("第六教學大樓".to_string()),
-            content: Some("請攜帶學生證".to_string()),
-            creator_name: Some("教務處".to_string()),
-        },
-    ];
+    let events = vec![CalendarEvent {
+        id: 1,
+        title: "期中考".to_string(),
+        start: dt(2026, 9, 25, 9, 0),
+        end: dt(2026, 9, 25, 17, 0),
+        all_day: false,
+        place: Some("第六教學大樓".to_string()),
+        content: Some("請攜帶學生證".to_string()),
+        creator_name: Some("教務處".to_string()),
+    }];
 
     let mut model = CalendarModel::new(events);
     model.selected_date = NaiveDate::from_ymd_opt(2026, 9, 25).unwrap();
@@ -393,5 +443,40 @@ fn test_calendar_render_with_test_backend() {
     assert!(symbols.contains(&"期"));
     assert!(symbols.contains(&"中"));
     assert!(symbols.contains(&"考"));
+
+    for cell in buffer.content() {
+        assert_ne!(cell.fg, Color::DarkGray);
+        assert_ne!(cell.bg, Color::DarkGray);
+    }
 }
 
+#[test]
+fn test_calendar_all_day_midnight_end_renders_single_date() {
+    let backend = ratatui::backend::TestBackend::new(100, 30);
+    let mut terminal = ratatui::Terminal::new(backend).unwrap();
+
+    let events = vec![CalendarEvent {
+        id: 2,
+        title: "開學典禮".to_string(),
+        start: dt(2026, 9, 25, 0, 0),
+        end: dt(2026, 9, 26, 0, 0),
+        all_day: true,
+        ..Default::default()
+    }];
+
+    let mut model = CalendarModel::new(events);
+    model.selected_date = NaiveDate::from_ymd_opt(2026, 9, 25).unwrap();
+    model.view_year = 2026;
+    model.view_month = 9;
+
+    terminal.draw(|f| model.draw(f, f.area())).unwrap();
+    let buf = terminal.backend().buffer();
+    let rendered: String = buf
+        .content()
+        .iter()
+        .map(|c| c.symbol())
+        .filter(|s| !s.trim().is_empty())
+        .collect();
+    assert!(rendered.contains("日期:09/25"));
+    assert!(!rendered.contains("09/25~09/26"));
+}

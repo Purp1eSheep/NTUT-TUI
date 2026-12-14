@@ -8,7 +8,7 @@ use crate::api::models::{CourseStudent, CourseSyllabus};
 use crate::ui::app::LocalCache;
 use crate::ui::submodel::SubModel;
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::{layout::Rect, Frame};
+use ratatui::{Frame, layout::Rect};
 
 #[derive(Default, Clone, Debug, PartialEq)]
 pub struct CourseInfoModel {
@@ -28,7 +28,11 @@ impl CourseInfoModel {
 
     pub fn update(&mut self, key: KeyEvent, _cache: &LocalCache) {
         match key.code {
-            KeyCode::Tab | KeyCode::BackTab => {
+            KeyCode::Tab
+            | KeyCode::BackTab
+            | KeyCode::Left
+            | KeyCode::Right
+            | KeyCode::Char('h' | 'H' | 'l' | 'L') => {
                 self.active_tab = (self.active_tab + 1) % 2;
                 self.scroll = 0;
             }
@@ -38,7 +42,7 @@ impl CourseInfoModel {
             KeyCode::PageDown => {
                 self.scroll = self.scroll.saturating_add(10);
             }
-            KeyCode::Home => {
+            KeyCode::Home | KeyCode::Char('g') => {
                 self.scroll = 0;
             }
             KeyCode::Up | KeyCode::Char('k' | 'K' | 'w' | 'W') => {
@@ -77,7 +81,9 @@ impl CourseInfoModel {
         active_tab: usize,
         scroll: usize,
     ) {
-        render::draw_course_info(f, area, course, syllabuses, students, None, active_tab, scroll);
+        render::draw_course_info(
+            f, area, course, syllabuses, students, None, active_tab, scroll,
+        );
     }
 }
 

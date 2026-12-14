@@ -1,10 +1,10 @@
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Clear, Paragraph},
-    Frame,
 };
 
 pub fn centered_rect(width: u16, height: u16, r: Rect) -> Rect {
@@ -39,7 +39,10 @@ pub struct LoginModel {
 #[derive(Debug, PartialEq)]
 pub enum LoginAction {
     None,
-    Submit { student_id: String, password: String },
+    Submit {
+        student_id: String,
+        password: String,
+    },
     Close,
 }
 
@@ -87,6 +90,18 @@ impl LoginModel {
                     }
                 }
             }
+            KeyCode::Tab | KeyCode::BackTab => {
+                self.focus_pass = !self.focus_pass;
+                LoginAction::None
+            }
+            KeyCode::Up => {
+                self.focus_pass = false;
+                LoginAction::None
+            }
+            KeyCode::Down => {
+                self.focus_pass = true;
+                LoginAction::None
+            }
             KeyCode::Backspace => {
                 self.error = None;
                 if self.focus_pass {
@@ -100,7 +115,11 @@ impl LoginModel {
                 }
                 LoginAction::None
             }
-            KeyCode::Char(c) => {
+            KeyCode::Char(c)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
                 self.error = None;
                 if self.focus_pass {
                     self.password.push(c);
@@ -122,7 +141,7 @@ impl LoginModel {
         let pass_prefix = if self.focus_pass { "> " } else { "  " };
 
         let id_display = format!("{:<15}", self.student_id);
-        let pass_hidden = "*".repeat(self.password.len());
+        let pass_hidden = "*".repeat(self.password.chars().count());
         let pass_display = format!("{:<15}", pass_hidden);
 
         let mut text = vec![
@@ -149,5 +168,64 @@ impl LoginModel {
                 .wrap(ratatui::widgets::Wrap { trim: true }),
             area,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
+    }
+
+    #[test]
+    fn test_login_navigation_utf8_masking_and_ctrl_rejection() {
+        let mut model = LoginModel::new();
+        model.open();
+        assert!(!model.focus_pass);
+
+        // Tab & Up/Down switch focus between ID and PW
+        assert_eq!(model.handle_key(key(KeyCode::Tab)), LoginAction::None);
+        assert!(model.focus_pass);
+        assert_eq!(model.handle_key(key(KeyCode::Up)), LoginAction::None);
+        assert!(!model.focus_pass);
+        assert_eq!(model.handle_key(key(KeyCode::Down)), LoginAction::None);
+        assert!(model.focus_pass);
+
+        // Ctrl+char is ignored
+        model.handle_key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+        assert!(model.password.is_empty());
+
+        // UTF-8 password masking counts chars, not bytes
+        model.handle_key(key(KeyCode::Char('密')));
+        model.handle_key(key(KeyCode::Char('碼')));
+        assert_eq!(model.password, "密碼");
+
+        let backend = TestBackend::new(80, 24);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal.draw(|f| model.draw(f)).unwrap();
+
+        let buf = terminal.backend().buffer();
+        let rendered: String = buf.content().iter().map(|c| c.symbol()).collect();
+        assert!(rendered.contains("PW: [** "));
+        assert!(!rendered.contains("******"));
+        for cell in buf.content() {
+            assert_ne!(cell.fg, Color::DarkGray);
+            assert_ne!(cell.bg, Color::DarkGray);
+        }
+
+        // Enter on PW submits, Esc closes
+        assert_eq!(
+            model.handle_key(key(KeyCode::Enter)),
+            LoginAction::Submit {
+                student_id: String::new(),
+                password: "密碼".to_string(),
+            }
+        );
+        assert_eq!(model.handle_key(key(KeyCode::Esc)), LoginAction::Close);
+        assert!(!model.is_open);
     }
 }

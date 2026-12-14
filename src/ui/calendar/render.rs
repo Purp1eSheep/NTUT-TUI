@@ -1,4 +1,4 @@
-use super::{days_in_month, CalendarModel};
+use super::{CalendarModel, days_in_month};
 use chrono::{Datelike, NaiveDate};
 use ratatui::{
     Frame,
@@ -52,11 +52,15 @@ fn draw_top_bar(model: &CalendarModel, f: &mut Frame, area: Rect) {
     let title_line = Line::from(vec![
         Span::styled(
             format!("{} 年 {} 月 行事曆 ", model.view_year, model.view_month),
-            Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
         ),
         Span::styled(
             format!("[ ◀ {:02} ▶ ]", model.view_month),
-            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::BOLD),
         ),
     ]);
     f.render_widget(Paragraph::new(title_line), top_cols[0]);
@@ -69,22 +73,30 @@ fn draw_top_bar(model: &CalendarModel, f: &mut Frame, area: Rect) {
             vec![
                 Span::styled(
                     "◆ 倒數: ",
-                    Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+                    Style::default()
+                        .fg(Color::Cyan)
+                        .add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
                     format!("[{}] 還有 {} 天", ev.title, days),
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD),
                 ),
             ]
         } else {
             vec![
                 Span::styled(
                     "◆ 今日: ",
-                    Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
                     format!("[{}]", ev.title),
-                    Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD),
                 ),
             ]
         }
@@ -106,7 +118,9 @@ fn draw_calendar_grid(model: &CalendarModel, f: &mut Frame, area: Rect) {
         .border_style(Style::default().fg(Color::Cyan))
         .title(Span::styled(
             " 月曆網格 ",
-            Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
         ));
     let inner = grid_block.inner(area);
     f.render_widget(grid_block, area);
@@ -194,7 +208,9 @@ fn draw_calendar_grid(model: &CalendarModel, f: &mut Frame, area: Rect) {
                             .fg(Color::Green)
                             .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
                     } else if has_events {
-                        Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)
+                        Style::default()
+                            .fg(Color::Cyan)
+                            .add_modifier(Modifier::BOLD)
                     } else if col_idx == 0 || col_idx == 6 {
                         Style::default().fg(Color::LightRed)
                     } else {
@@ -218,7 +234,9 @@ fn draw_event_details(model: &CalendarModel, f: &mut Frame, area: Rect) {
         .border_style(Style::default().fg(Color::White))
         .title(Span::styled(
             " 活動詳情 ",
-            Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
         ));
     let inner = list_block.inner(area);
     f.render_widget(list_block, area);
@@ -230,11 +248,15 @@ fn draw_event_details(model: &CalendarModel, f: &mut Frame, area: Rect) {
     lines.push(Line::from(vec![
         Span::styled(
             format!("{} ", model.selected_date.format("%Y/%m/%d")),
-            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::BOLD),
         ),
         Span::styled(
             format!("行事曆活動 (共 {} 項)", selected_events.len()),
-            Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
         ),
     ]));
     lines.push(Line::raw(""));
@@ -253,7 +275,9 @@ fn draw_event_details(model: &CalendarModel, f: &mut Frame, area: Rect) {
                 model.view_month,
                 month_events.len()
             ),
-            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::BOLD),
         )));
         lines.push(Line::raw(""));
 
@@ -265,23 +289,34 @@ fn draw_event_details(model: &CalendarModel, f: &mut Frame, area: Rect) {
         } else {
             for ev in month_events {
                 let time_badge = if ev.all_day {
-                    Span::styled("[全天]", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD))
+                    Span::styled(
+                        "[全天]",
+                        Style::default()
+                            .fg(Color::Green)
+                            .add_modifier(Modifier::BOLD),
+                    )
                 } else {
                     Span::styled(
                         format!("[{}~{}]", ev.start.format("%H:%M"), ev.end.format("%H:%M")),
-                        Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                        Style::default()
+                            .fg(Color::Yellow)
+                            .add_modifier(Modifier::BOLD),
                     )
                 };
 
                 lines.push(Line::from(vec![
                     Span::styled(
                         format!("{} ", ev.start.format("%m/%d")),
-                        Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
+                        Style::default()
+                            .fg(Color::Cyan)
+                            .add_modifier(Modifier::BOLD),
                     ),
                     time_badge,
                     Span::styled(
                         format!(" {}", ev.title),
-                        Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                        Style::default()
+                            .fg(Color::White)
+                            .add_modifier(Modifier::BOLD),
                     ),
                 ]));
             }
@@ -289,29 +324,55 @@ fn draw_event_details(model: &CalendarModel, f: &mut Frame, area: Rect) {
     } else {
         for ev in selected_events {
             lines.push(Line::from(vec![
-                Span::styled("• ", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
+                Span::styled(
+                    "• ",
+                    Style::default()
+                        .fg(Color::Cyan)
+                        .add_modifier(Modifier::BOLD),
+                ),
                 Span::styled(
                     ev.title.clone(),
-                    Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
+                    Style::default()
+                        .fg(Color::White)
+                        .add_modifier(Modifier::BOLD),
                 ),
             ]));
 
             let time_badge = if ev.all_day {
-                Span::styled("[全天]", Style::default().fg(Color::Green).add_modifier(Modifier::BOLD))
+                Span::styled(
+                    "[全天]",
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD),
+                )
             } else {
                 Span::styled(
-                    format!("[{} ~ {}]", ev.start.format("%H:%M"), ev.end.format("%H:%M")),
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                    format!(
+                        "[{} ~ {}]",
+                        ev.start.format("%H:%M"),
+                        ev.end.format("%H:%M")
+                    ),
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD),
+                )
+            };
+
+            let eff_end = super::event_effective_end(ev);
+            let date_text = if ev.start.date() == eff_end.date() {
+                format!(" 日期: {}", ev.start.format("%m/%d"))
+            } else {
+                format!(
+                    " 日期: {} ~ {}",
+                    ev.start.format("%m/%d"),
+                    eff_end.format("%m/%d")
                 )
             };
 
             lines.push(Line::from(vec![
                 Span::raw("  "),
                 time_badge,
-                Span::styled(
-                    format!(" 日期: {} ~ {}", ev.start.format("%m/%d"), ev.end.format("%m/%d")),
-                    Style::default().fg(Color::White),
-                ),
+                Span::styled(date_text, Style::default().fg(Color::White)),
             ]));
 
             if ev.creator_name.is_some() || ev.place.is_some() {

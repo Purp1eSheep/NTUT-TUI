@@ -87,10 +87,7 @@ impl ScheduleModel {
         if let Some(b) = all_blocks
             .iter()
             .min_by_key(|b| (b.day_idx as isize - cur_day as isize).abs())
-            .and_then(|closest| {
-                all_blocks
-                    .iter().rfind(|x| x.day_idx == closest.day_idx)
-            })
+            .and_then(|closest| all_blocks.iter().rfind(|x| x.day_idx == closest.day_idx))
         {
             self.cursor = (b.day_idx, b.start_period_idx);
         }
@@ -148,10 +145,8 @@ impl ScheduleModel {
             }
         } else {
             let cur_day = self.cursor.0;
-            let day_blocks: Vec<&ScheduledBlock> = all_blocks
-                .iter()
-                .filter(|b| b.day_idx == cur_day)
-                .collect();
+            let day_blocks: Vec<&ScheduledBlock> =
+                all_blocks.iter().filter(|b| b.day_idx == cur_day).collect();
 
             let next_block = day_blocks
                 .iter()
@@ -199,10 +194,8 @@ impl ScheduleModel {
             }
         } else {
             let cur_day = self.cursor.0;
-            let day_blocks: Vec<&ScheduledBlock> = all_blocks
-                .iter()
-                .filter(|b| b.day_idx == cur_day)
-                .collect();
+            let day_blocks: Vec<&ScheduledBlock> =
+                all_blocks.iter().filter(|b| b.day_idx == cur_day).collect();
 
             let prev_block = day_blocks
                 .iter()
@@ -302,6 +295,9 @@ impl ScheduleModel {
             }
             KeyCode::Right | KeyCode::Char('l') | KeyCode::Char('d') => {
                 self.move_right(cache, &all_blocks, &active_periods, active_days.len());
+            }
+            KeyCode::Char('t') => {
+                self.select_current_or_upcoming(cache);
             }
             _ => {}
         }
