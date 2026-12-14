@@ -3,6 +3,16 @@ use anyhow::Result;
 use regex::Regex;
 use scraper::{Html, Selector};
 
+/// Extracts the ROC academic year and semester from the oads schedule page header
+/// (e.g., `"115學年度   第1學期"` -> `Semester { year: 115, term: 1 }`).
+pub fn parse_schedule_semester(html: &str) -> Option<Semester> {
+    let re = Regex::new(r"(\d{2,3})\s*學年度\s*第\s*([0-3])\s*學期").unwrap();
+    let cap = re.captures(html)?;
+    let year = cap[1].parse::<u32>().ok()?;
+    let term = cap[2].parse::<u8>().ok()?;
+    Some(Semester { year, term })
+}
+
 pub fn parse_schedule_html(html: &str) -> Result<Vec<Course>> {
     let document = Html::parse_document(html);
     let table_selector = Selector::parse("table").unwrap();
@@ -44,12 +54,10 @@ pub fn parse_schedule_html(html: &str) -> Result<Vec<Course>> {
                     }
 
                     let mut cells = row.select(&td_th_selector);
-                    let period_cell = cells.next();
-                    if period_cell.is_none() {
+                    let Some(period_cell) = cells.next() else {
                         continue;
-                    }
+                    };
                     let period = period_cell
-                        .unwrap()
                         .text()
                         .collect::<Vec<_>>()
                         .join("")
@@ -87,21 +95,14 @@ pub fn parse_schedule_html(html: &str) -> Result<Vec<Course>> {
                                 };
                                 (id, name, instructor, location)
                             } else {
-                                let name = if parts.len() > 1 {
-                                    parts[1].to_string()
-                                } else {
-                                    text.clone()
-                                };
-                                let instructor = if parts.len() > 2 {
-                                    parts[2].trim_matches(|c| c == '(' || c == ')').to_string()
-                                } else {
-                                    "".to_string()
-                                };
-                                let location = if parts.len() > 3 {
-                                    parts[3].to_string()
-                                } else {
-                                    "".to_string()
-                                };
+                                let name =
+                                    parts.first().copied().unwrap_or(text.as_str()).to_string();
+                                let instructor = parts
+                                    .get(1)
+                                    .map(|s| s.trim_matches(|c| c == '(' || c == ')').to_string())
+                                    .unwrap_or_default();
+                                let location =
+                                    parts.get(2).map(|s| (*s).to_string()).unwrap_or_default();
                                 ("".to_string(), name, instructor, location)
                             };
 
@@ -151,34 +152,35 @@ pub fn parse_schedule_html(html: &str) -> Result<Vec<Course>> {
                         .position(|t| t.contains("教室") || t.contains("地點"));
                 }
             } else if let Some(n_col) = name_col
-                && cells.len() > n_col {
-                    let name = cell_texts[n_col].clone();
-                    if !name.is_empty() && !name.contains("課程名稱") {
-                        let id = code_col
-                            .and_then(|idx| cell_texts.get(idx))
-                            .cloned()
-                            .unwrap_or_default();
-                        let instructor = instructor_col
-                            .and_then(|idx| cell_texts.get(idx))
-                            .cloned()
-                            .unwrap_or_default();
-                        let location = location_col
-                            .and_then(|idx| cell_texts.get(idx))
-                            .cloned()
-                            .unwrap_or_default();
+                && cells.len() > n_col
+            {
+                let name = cell_texts[n_col].clone();
+                if !name.is_empty() && !name.contains("課程名稱") {
+                    let id = code_col
+                        .and_then(|idx| cell_texts.get(idx))
+                        .cloned()
+                        .unwrap_or_default();
+                    let instructor = instructor_col
+                        .and_then(|idx| cell_texts.get(idx))
+                        .cloned()
+                        .unwrap_or_default();
+                    let location = location_col
+                        .and_then(|idx| cell_texts.get(idx))
+                        .cloned()
+                        .unwrap_or_default();
 
-                        unscheduled_courses.push(Course {
-                            day: "".to_string(),
-                            period: "".to_string(),
-                            name,
-                            instructor,
-                            location,
-                            id,
-                            credit: "".to_string(),
-                            course_type: "".to_string(),
-                        });
-                    }
+                    unscheduled_courses.push(Course {
+                        day: "".to_string(),
+                        period: "".to_string(),
+                        name,
+                        instructor,
+                        location,
+                        id,
+                        credit: "".to_string(),
+                        course_type: "".to_string(),
+                    });
                 }
+            }
         }
     }
 
@@ -190,14 +192,15 @@ pub fn parse_schedule_html(html: &str) -> Result<Vec<Course>> {
     for c in grid_courses {
         if let Some(last) = merged.last_mut()
             && last.day == c.day
-                && last.name == c.name
-                && last.instructor == c.instructor
-                && last.location == c.location
-            {
-                let start = last.period.split('~').next().unwrap();
-                last.period = format!("{}~{}", start, c.period);
-                continue;
-            }
+            && last.name == c.name
+            && last.instructor == c.instructor
+            && last.location == c.location
+            && is_consecutive_period(&last.period, &c.period)
+        {
+            let start = last.period.split('~').next().unwrap();
+            last.period = format!("{}~{}", start, c.period);
+            continue;
+        }
         merged.push(c);
     }
 
@@ -261,5 +264,3 @@ pub fn parse_semester_list(html: &str) -> Vec<Semester> {
     semesters.sort_by_key(|a| std::cmp::Reverse((a.year, a.term)));
     semesters
 }
-
-pub use super::past_schedule::parse_past_schedule_html;

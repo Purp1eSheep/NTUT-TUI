@@ -18,9 +18,10 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
     for element in document.select(&item_selector) {
         if element.value().name() == "input" {
             if let Some(val) = element.value().attr("value")
-                && sem_regex.is_match(val) {
-                    pending_semester = Some(val.trim().to_string());
-                }
+                && sem_regex.is_match(val)
+            {
+                pending_semester = Some(val.trim().to_string());
+            }
         } else if element.value().name() == "table" {
             let mut semester_grades = Vec::new();
 
@@ -44,7 +45,8 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
 
                 // Skip header row
                 if (row_texts[0].contains("課") && row_texts[0].contains("號"))
-                    || (row_texts.len() > 2 && (row_texts[2].contains("課") && row_texts[2].contains("程")))
+                    || (row_texts.len() > 2
+                        && (row_texts[2].contains("課") && row_texts[2].contains("程")))
                     || (row_texts.len() > 2 && row_texts[2].contains("Course Name"))
                 {
                     continue;
@@ -78,7 +80,8 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
                         ""
                     };
 
-                    let (cat_sym, cat_name) = classify_course_category(&name, &code, &req_elec, remark);
+                    let (cat_sym, cat_name) =
+                        classify_course_category(&name, &code, &req_elec, remark);
 
                     let credits = row_texts[6].replace('#', "").trim().to_string();
                     let score = row_texts[7].trim().to_string();
@@ -96,9 +99,9 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
             }
 
             if !semester_grades.is_empty() {
-                let sem_name = pending_semester.take().unwrap_or_else(|| {
-                    format!("第 {} 學期", all_semesters.len() + 1)
-                });
+                let sem_name = pending_semester
+                    .take()
+                    .unwrap_or_else(|| format!("第 {} 學期", all_semesters.len() + 1));
                 all_semesters.push(SemesterGrades {
                     semester: sem_name,
                     grades: semester_grades,
@@ -111,10 +114,15 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
     let mut dept_counts = std::collections::HashMap::new();
     for sem in &all_semesters {
         for g in &sem.grades {
-            if g.required_elective == "必" && g.code.len() >= 3 {
-                let p = &g.code[0..3];
-                if !matches!(p, "100" | "110" | "140" | "141" | "142" | "14E") {
-                    *dept_counts.entry(p.to_string()).or_insert(0) += 1;
+            if g.required_elective == "必" {
+                let prefix: String = g.code.chars().take(3).collect();
+                if prefix.chars().count() == 3
+                    && !matches!(
+                        prefix.as_str(),
+                        "100" | "110" | "140" | "141" | "142" | "14E"
+                    )
+                {
+                    *dept_counts.entry(prefix).or_insert(0) += 1;
                 }
             }
         }
@@ -123,8 +131,7 @@ pub fn parse_grades_html(html: &str) -> Result<Vec<SemesterGrades>> {
         for sem in &mut all_semesters {
             for g in &mut sem.grades {
                 if g.required_elective == "選"
-                    && !g.code.is_empty()
-                    && g.code.len() >= 3
+                    && g.code.chars().nth(2).is_some()
                     && !g.code.starts_with("14")
                     && !g.code.starts_with(&dept)
                 {

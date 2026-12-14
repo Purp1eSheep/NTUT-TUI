@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
 use regex::Regex;
 use scraper::{ElementRef, Html, Selector};
+use std::collections::{HashMap, HashSet};
 
 use crate::api::models::Course;
 use crate::api::parser::classify::classify_course_category;
@@ -74,8 +74,8 @@ fn find_grid_and_list_tables<'a>(
     (grid_table, list_table)
 }
 
-fn parse_course_list_table<'a>(
-    list_table: Option<ElementRef<'a>>,
+fn parse_course_list_table(
+    list_table: Option<ElementRef<'_>>,
     tr_selector: &Selector,
     td_th_selector: &Selector,
     a_selector: &Selector,
@@ -122,12 +122,18 @@ fn parse_course_list_table<'a>(
                 if let Some(idx) = cell_texts.iter().position(|t| t.contains("修")) {
                     type_col = idx;
                 }
-                if let Some(idx) = cell_texts.iter().position(|t| t.contains("教師") || t.contains("授課")) {
+                if let Some(idx) = cell_texts
+                    .iter()
+                    .position(|t| t.contains("教師") || t.contains("授課"))
+                {
                     instructor_col = idx;
                 }
             }
         } else {
-            if cell_texts.iter().any(|t| t.contains("選課學分") || t.contains("小計") || t.contains("Total")) {
+            if cell_texts
+                .iter()
+                .any(|t| t.contains("選課學分") || t.contains("小計") || t.contains("Total"))
+            {
                 continue;
             }
             if cells.len() <= name_col {
@@ -211,8 +217,8 @@ fn parse_course_list_table<'a>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn parse_timetable_grid<'a>(
-    grid_table: Option<ElementRef<'a>>,
+fn parse_timetable_grid(
+    grid_table: Option<ElementRef<'_>>,
     tr_selector: &Selector,
     td_th_selector: &Selector,
     a_selector: &Selector,
@@ -237,7 +243,10 @@ fn parse_timetable_grid<'a>(
         }
 
         if !header_found {
-            let row_text: String = cells.iter().map(|c| c.text().collect::<Vec<_>>().join("")).collect();
+            let row_text: String = cells
+                .iter()
+                .map(|c| c.text().collect::<Vec<_>>().join(""))
+                .collect();
             if row_text.contains('一') || row_text.contains('二') || row_text.contains('三') {
                 for (i, cell) in cells.iter().enumerate() {
                     let text = cell.text().collect::<Vec<_>>().join(" ");
@@ -267,7 +276,12 @@ fn parse_timetable_grid<'a>(
                 }
             }
         } else {
-            let cell0_text = cells[0].text().collect::<Vec<_>>().join(" ").trim().to_string();
+            let cell0_text = cells[0]
+                .text()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .trim()
+                .to_string();
             let period = if let Some(cap) = period_re.captures(&cell0_text) {
                 cap[1].to_uppercase()
             } else if let Some(cap) = period_code_re.captures(&cell0_text) {
@@ -296,7 +310,12 @@ fn parse_timetable_grid<'a>(
                 }
 
                 let course_name = if !anchors.is_empty() {
-                    anchors[0].text().collect::<Vec<_>>().join("").trim().to_string()
+                    anchors[0]
+                        .text()
+                        .collect::<Vec<_>>()
+                        .join("")
+                        .trim()
+                        .to_string()
                 } else {
                     full_text.clone()
                 };
@@ -316,7 +335,14 @@ fn parse_timetable_grid<'a>(
                     }
                 }
                 if classroom.is_empty() && anchors.len() >= 3 {
-                    classroom = anchors.last().unwrap().text().collect::<Vec<_>>().join("").trim().to_string();
+                    classroom = anchors
+                        .last()
+                        .unwrap()
+                        .text()
+                        .collect::<Vec<_>>()
+                        .join("")
+                        .trim()
+                        .to_string();
                 }
                 let classroom = e_room_re.replace(classroom.trim(), "").to_string();
 
@@ -331,11 +357,19 @@ fn parse_timetable_grid<'a>(
                     }
                 }
                 if cell_instructor.is_empty() && anchors.len() >= 2 {
-                    cell_instructor = anchors[1].text().collect::<Vec<_>>().join("").trim().to_string();
+                    cell_instructor = anchors[1]
+                        .text()
+                        .collect::<Vec<_>>()
+                        .join("")
+                        .trim()
+                        .to_string();
                 }
 
                 // Merge with Table 1 metadata if found
-                let (id, credit, course_type, instructor) = if let Some(t1) = table1_map.get(&course_name).or_else(|| table1_map.get(&norm(&course_name))) {
+                let (id, credit, course_type, instructor) = if let Some(t1) = table1_map
+                    .get(&course_name)
+                    .or_else(|| table1_map.get(&norm(&course_name)))
+                {
                     scheduled_names.insert(t1.name.clone());
                     scheduled_names.insert(norm(&t1.name));
                     let inst = if !t1.instructor.is_empty() {
@@ -343,10 +377,20 @@ fn parse_timetable_grid<'a>(
                     } else {
                         cell_instructor
                     };
-                    (t1.id.clone(), t1.credit.clone(), t1.course_type.clone(), inst)
+                    (
+                        t1.id.clone(),
+                        t1.credit.clone(),
+                        t1.course_type.clone(),
+                        inst,
+                    )
                 } else {
                     let (sym, _) = classify_course_category(&course_name, "", "", "");
-                    ("".to_string(), "".to_string(), sym.to_string(), cell_instructor)
+                    (
+                        "".to_string(),
+                        "".to_string(),
+                        sym.to_string(),
+                        cell_instructor,
+                    )
                 };
 
                 grid_courses.push(Course {
@@ -370,9 +414,7 @@ fn merge_grid_courses(mut grid_courses: Vec<Course>) -> Vec<Course> {
     let day_order = |d: &str| -> usize { DAYS.iter().position(|&x| x == d).unwrap_or(7) };
     let period_order = |p: &str| -> usize { period_index(p).unwrap_or(99) };
 
-    grid_courses.sort_by(|a, b| {
-        (day_order(&a.day), period_order(&a.period)).cmp(&(day_order(&b.day), period_order(&b.period)))
-    });
+    grid_courses.sort_by_key(|c| (day_order(&c.day), period_order(&c.period)));
 
     let mut merged: Vec<Course> = Vec::new();
     for c in grid_courses {
@@ -406,9 +448,11 @@ pub fn parse_past_schedule_html(html: &str) -> Vec<Course> {
     let period_code_re = Regex::new(r"([0-9NABCDa-d]+)").unwrap();
     let e_room_re = Regex::new(r"\s*\(?\s*[eE]\s*\)?\s*$").unwrap();
 
-    let (grid_table, list_table) = find_grid_and_list_tables(&document, &table_selector, &tr_selector);
+    let (grid_table, list_table) =
+        find_grid_and_list_tables(&document, &table_selector, &tr_selector);
 
-    let (table1_courses, table1_map) = parse_course_list_table(list_table, &tr_selector, &td_th_selector, &a_selector);
+    let (table1_courses, table1_map) =
+        parse_course_list_table(list_table, &tr_selector, &td_th_selector, &a_selector);
 
     let mut scheduled_names = HashSet::new();
     let grid_courses = parse_timetable_grid(
