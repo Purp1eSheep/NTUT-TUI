@@ -5,9 +5,9 @@ use chrono::{Datelike, NaiveTime, Weekday};
 use crossterm::event::KeyEvent;
 use ratatui::Frame;
 
+pub mod export;
 mod nav;
 mod render;
-pub mod export;
 #[cfg(test)]
 mod tests;
 
@@ -40,10 +40,7 @@ impl ScheduledBlock {
         (self.start_period_idx + self.end_period_idx) as f64 / 2.0
     }
 
-    pub fn time_range(
-        &self,
-        active_periods: &[&str],
-    ) -> Option<(NaiveTime, NaiveTime)> {
+    pub fn time_range(&self, active_periods: &[&str]) -> Option<(NaiveTime, NaiveTime)> {
         if self.start_period_idx >= active_periods.len()
             || self.end_period_idx >= active_periods.len()
         {
@@ -108,9 +105,11 @@ pub fn period_includes(course_period: &str, p: &str) -> bool {
             let end_idx = periods_all.iter().position(|&x| x == end);
             let p_idx = periods_all.iter().position(|&x| x == p);
             if let (Some(s), Some(e), Some(pi)) = (start_idx, end_idx, p_idx)
-                && pi >= s && pi <= e {
-                    return true;
-                }
+                && pi >= s
+                && pi <= e
+            {
+                return true;
+            }
         }
     }
     false
@@ -149,9 +148,9 @@ impl ScheduleModel {
         // Periods A, B, C, D are dynamically hidden when there are no courses.
         // If night courses exist, only show up to the highest night period scheduled.
         let night_periods = ["A", "B", "C", "D"];
-        let max_night_idx = night_periods.iter().rposition(|&p| {
-            cache.schedule.iter().any(|c| period_includes(&c.period, p))
-        });
+        let max_night_idx = night_periods
+            .iter()
+            .rposition(|&p| cache.schedule.iter().any(|c| period_includes(&c.period, p)));
         if let Some(idx) = max_night_idx {
             for &p in &night_periods[..=idx] {
                 active_periods.push(p);
@@ -186,14 +185,15 @@ impl ScheduleModel {
                             && b.course.name == c.name
                             && b.start_period_idx == s
                             && b.end_period_idx == e
-                    }) {
-                        blocks.push(ScheduledBlock {
-                            day_idx,
-                            start_period_idx: s,
-                            end_period_idx: e,
-                            course: c.clone(),
-                        });
-                    }
+                    })
+                {
+                    blocks.push(ScheduledBlock {
+                        day_idx,
+                        start_period_idx: s,
+                        end_period_idx: e,
+                        course: c.clone(),
+                    });
+                }
             }
         }
 
@@ -292,10 +292,22 @@ impl ScheduleModel {
         }
     }
 
+    pub fn select_semester(&mut self, sem: &str) -> bool {
+        if let Some(idx) = self.available_semesters.iter().position(|s| s == sem) {
+            self.selected_semester_idx = idx;
+            true
+        } else {
+            false
+        }
+    }
+
     pub fn new(cache: &LocalCache) -> Self {
         let mut model = Self::default();
         if !cache.available_semesters.is_empty() {
             model.set_semesters(cache.available_semesters.clone());
+            if let Some(init_sem) = cache.initial_semester() {
+                model.select_semester(&init_sem);
+            }
         }
         model.select_current_or_upcoming(cache);
         model.cursor_initialized = true;
@@ -365,8 +377,13 @@ impl ScheduleModel {
         for days_ahead in 1..=7 {
             let target_weekday = {
                 const WEEKDAYS: [Weekday; 7] = [
-                    Weekday::Mon, Weekday::Tue, Weekday::Wed, Weekday::Thu,
-                    Weekday::Fri, Weekday::Sat, Weekday::Sun,
+                    Weekday::Mon,
+                    Weekday::Tue,
+                    Weekday::Wed,
+                    Weekday::Thu,
+                    Weekday::Fri,
+                    Weekday::Sat,
+                    Weekday::Sun,
                 ];
                 WEEKDAYS[((now_weekday.num_days_from_monday() + days_ahead as u32) % 7) as usize]
             };
@@ -378,7 +395,10 @@ impl ScheduleModel {
                 .collect();
 
             if !day_blocks.is_empty() {
-                let first_block = day_blocks.iter().min_by_key(|b| b.start_period_idx).unwrap();
+                let first_block = day_blocks
+                    .iter()
+                    .min_by_key(|b| b.start_period_idx)
+                    .unwrap();
                 return (ongoing, Some(((*first_block).clone(), days_ahead)));
             }
         }

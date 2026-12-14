@@ -9,6 +9,7 @@ pub mod schedule;
 pub mod settings;
 
 pub use app::App;
+pub mod explore;
 pub mod submodel;
 
 #[inline]
